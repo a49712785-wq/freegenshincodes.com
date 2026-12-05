@@ -325,13 +325,10 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <div class="bigstar">&#10022;</div>
 <h1>Genshin Impact Redeem Codes</h1>
 <span class="pill">&#10003; Checked {{CHECKED_PILL}}</span>
-<p class="sub">{{HERO_SUB}}</p>
 <p class="totals"><b>{{TOTAL_CODES}} active codes</b> &middot; <b>{{TOTAL_PRIMOGEMS}} Primogems</b> right now</p>
 </div>
 
 <div class="wrap">
-<section>{{LIVESTREAM_BLOCK}}</section>
-
 <section>
 <h2 class="sec">Active codes</h2>
 <p class="sec-sub">{{LIST_INTRO}}</p>
@@ -340,6 +337,8 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <h2 class="sec" style="font-size:17px;margin-top:22px">Mora &amp; materials codes</h2>
 <div class="cards">{{MORA_CARDS}}</div>
 </section>
+
+<section>{{LIVESTREAM_BLOCK}}</section>
 
 <section>
 <h2 class="sec">How to redeem a code</h2>
@@ -553,7 +552,7 @@ def render(as_of):
     for token, value in {
         "{{TITLE}}": title,
         "{{META_DESC}}": meta_desc,
-        "{{CHECKED_PILL}}": f"Checked {checked_short}",
+        "{{CHECKED_PILL}}": checked_short,
         "{{CHECKED_LONG}}": checked_long,
         "{{TOTAL_CODES}}": str(len(active)),
         "{{TOTAL_PRIMOGEMS}}": str(total_primo),
