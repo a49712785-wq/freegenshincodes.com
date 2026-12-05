@@ -20,16 +20,24 @@ Rules implemented (see research_notes/genshin-hub-outline-2026-12-06.md §6):
 
 Usage:
     python3 scripts/build.py [--as-of 2026-12-07T04:00:00Z] [--out-dir .]
-The go-live build is run with --as-of 2026-12-07T04:00:00Z (Dec 7, 09:00
-PKT, the moment the trio dies), so the shipped page is the post-09:00-PKT
-Dec 7 state: 10 active codes, 370 Primogems.
+Go-live was Dec 6, 2026, with the live clock (no --as-of): the trio was
+still active, so the shipped page is the trio-live state: 13 active
+codes, 670 Primogems. Every trio sentence on the hub, the livestream
+page and the how-we-check page is decided from the build clock against
+TRIO_EXPIRY (Dec 7, 2026, 04:00 UTC) and flips automatically on rebuild.
 """
 
 import argparse
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+
+# Display dates ("Checked Dec 6, 2026", sitemap lastmod) are the owner's
+# day in Asia/Karachi (PKT, UTC+5, no DST). The build clock itself stays
+# UTC — only the human-facing dates convert. This matters for builds
+# between 19:00 and 24:00 UTC, when UTC is still yesterday in PKT.
+PKT = timezone(timedelta(hours=5))
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_PATH = os.path.join(REPO_ROOT, "data", "codes.json")
@@ -61,7 +69,7 @@ HERO_SUB = (
 # so the intro stays in sync when the list changes.
 LIST_INTRO_LIVE = (
     "{N} Genshin codes are working right now. The three livestream codes at "
-    "the top expire at 04:00 UTC today — claim them first."
+    "the top expire December 7 at 04:00 UTC — claim them first."
 )
 LIST_INTRO_POST = (
     "{N} Genshin codes are working right now. The three livestream codes "
@@ -84,7 +92,11 @@ VERSION_STRIP = (
     "banners from December 16 to January 5. Nicole and Varka return in the "
     "second half, January 6 to 26."
 )
-EXPIRED_TEASER = (
+EXPIRED_TEASER_LIVE = (
+    "ARCHONSANSWERS ended November 28, 2026. The Version 7.2 livestream "
+    "codes ended October 26, 2026."
+)
+EXPIRED_TEASER_POST = (
     "The three Version 7.3 livestream codes ended December 7, 2026. "
     "ARCHONSANSWERS ended November 28, 2026. The Version 7.2 livestream "
     "codes ended October 26, 2026."
@@ -93,7 +105,7 @@ EXPIRED_TEASER = (
 FAQ = [
     (
         "Are these Genshin Impact codes still working?",
-        "Yes — every code on this page was checked on December 7, 2026. Codes "
+        "Yes — every code on this page was checked on {{CHECKED_LONG}}. Codes "
         "that stop working move to the expired list the same day we catch "
         "them. Livestream codes expire fastest, usually within three days of "
         "the stream.",
@@ -109,8 +121,7 @@ FAQ = [
     (
         "What is the newest Genshin Impact code?",
         "ANASTASYA, first seen on December 4, 2026. It gives 20,000 Mora, 2 "
-        "Hero's Wit and 2 Mystic Enhancement Ore — no Primogems. The three "
-        "Version 7.3 livestream codes expired on December 7, 2026.",
+        "Hero's Wit and 2 Mystic Enhancement Ore — no Primogems. {{TRIO_LINE}}",
     ),
     (
         "When do new Genshin Impact codes come out?",
@@ -148,6 +159,24 @@ FAQ = [
     ),
 ]
 
+
+def faq_for(checked_long, trio_active):
+    """Hub FAQ with the checked date and the 7.3 trio wording resolved
+    from the build clock, so a Dec 6 build never claims the trio expired
+    and the checked date never goes stale on later rebuilds."""
+    trio_line = (
+        "The three Version 7.3 livestream codes expire on December 7, "
+        "2026, at 04:00 UTC."
+        if trio_active else
+        "The three Version 7.3 livestream codes expired on December 7, 2026."
+    )
+    return [
+        (q, a.replace("{{CHECKED_LONG}}", checked_long)
+              .replace("{{TRIO_LINE}}", trio_line))
+        for q, a in FAQ
+    ]
+
+
 MONTHS = [
     "January", "February", "March", "April", "May", "June", "July",
     "August", "September", "October", "November", "December",
@@ -179,10 +208,12 @@ def parse_as_of(value):
 
 
 def fmt_date_long(dt):
+    dt = dt.astimezone(PKT)
     return f"{MONTHS[dt.month - 1]} {dt.day}, {dt.year}"
 
 
 def fmt_date_short(dt):
+    dt = dt.astimezone(PKT)
     return f"{MONTHS_SHORT[dt.month - 1]} {dt.day}, {dt.year}"
 
 
@@ -488,10 +519,10 @@ def livestream_block(trio_active, trio_entries):
     )
 
 
-def faq_html():
+def faq_html(faq=None):
     import html as _html
     parts = []
-    for q, a in FAQ:
+    for q, a in (faq if faq is not None else FAQ):
         parts.append(
             f'<div class="faq-item"><h3>{_html.escape(q)}</h3>'
             f"<p>{_html.escape(a)}</p></div>"
@@ -499,7 +530,7 @@ def faq_html():
     return "".join(parts)
 
 
-def faq_json_ld():
+def faq_json_ld(faq=None):
     data = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -509,7 +540,7 @@ def faq_json_ld():
                 "name": q,
                 "acceptedAnswer": {"@type": "Answer", "text": a},
             }
-            for q, a in FAQ
+            for q, a in (faq if faq is not None else FAQ)
         ],
     }
     return json.dumps(data, ensure_ascii=False)
@@ -554,11 +585,13 @@ def render(as_of):
         f"page. Checked {checked_long}."
     )
     state = (
-        "pre-09:00-PKT Dec 7 (trio live)"
+        "trio live (expires Dec 7 04:00 UTC)"
         if trio_active
-        else "post-09:00-PKT Dec 7 (trio expired)"
+        else "trio expired Dec 7 04:00 UTC"
     )
     list_intro = (LIST_INTRO_LIVE if trio_active else LIST_INTRO_POST).replace("{N}", str(len(active)))
+    expired_teaser = EXPIRED_TEASER_LIVE if trio_active else EXPIRED_TEASER_POST
+    faq = faq_for(checked_long, trio_active)
     totals_line = f"{len(active)} active codes · {total_primo} Primogems right now"
 
     html = TEMPLATE
@@ -578,9 +611,9 @@ def render(as_of):
         "{{HOWTO_INTRO}}": HOWTO_INTRO,
         "{{TRUST_COPY}}": TRUST_COPY,
         "{{VERSION_STRIP}}": VERSION_STRIP,
-        "{{EXPIRED_TEASER}}": EXPIRED_TEASER,
-        "{{FAQ_HTML}}": faq_html(),
-        "{{FAQ_JSON}}": faq_json_ld(),
+        "{{EXPIRED_TEASER}}": expired_teaser,
+        "{{FAQ_HTML}}": faq_html(faq),
+        "{{FAQ_JSON}}": faq_json_ld(faq),
         "{{ITEMLIST_JSON}}": itemlist_json_ld(primo + mora),
         "{{CONTACT_EMAIL}}": CONTACT_EMAIL,
         "{{BUILD_AS_OF}}": as_of.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -600,7 +633,7 @@ def render(as_of):
 
 
 def write_sitemap(out_dir, as_of):
-    lastmod = as_of.strftime("%Y-%m-%d")
+    lastmod = as_of.astimezone(PKT).strftime("%Y-%m-%d")
     xml = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
@@ -643,7 +676,8 @@ def main():
     parser = argparse.ArgumentParser(description="Build freegenshincodes.com homepage")
     parser.add_argument("--as-of", default=None,
                         help="Effective build time, ISO UTC (default: now). "
-                             "Go-live build: 2026-12-07T04:00:00Z")
+                             "Go-live was Dec 6 with the live clock; --as-of "
+                             "is for testing the post-deadline state.")
     parser.add_argument("--out-dir", default=REPO_ROOT)
     args = parser.parse_args()
 
@@ -679,7 +713,7 @@ def main():
     print(f"wrote: {howto_path}")
     print(f"how-to-redeem FAQ questions: {howto_info['faq_count']}")
 
-    live_html, live_info = render_livestream()
+    live_html, live_info = render_livestream(as_of)
     live_dir = os.path.join(args.out_dir, "livestream-codes")
     os.makedirs(live_dir, exist_ok=True)
     live_path = os.path.join(live_dir, "index.html")
@@ -697,7 +731,7 @@ def main():
     print(f"wrote: {primo_path}")
     print(f"free-primogems FAQ questions: {primo_info['faq_count']}")
 
-    check_html, check_info = render_check()
+    check_html, check_info = render_check(as_of)
     check_dir = os.path.join(args.out_dir, "how-we-check")
     os.makedirs(check_dir, exist_ok=True)
     check_path = os.path.join(check_dir, "index.html")
@@ -1062,11 +1096,13 @@ def render_howto():
 # day → expiry → next stream. Rebuilt per version. A DIFFERENT shape from
 # the hub's card list and the how-to's step pages, same Direction A tokens.
 #
-# Current state at build (Dec 7, 2026, post-09:00 PKT): the Version 7.3
-# trio EXPIRED Dec 7, 2026, 04:00 UTC (official deadline). This page shows
-# the trio as expired with its exact date — never as live. No copy buttons
-# and no Redeem buttons on expired codes. No countdown to the next stream:
-# ~Jan 15, 2027 is a projection from the six-week cycle, not announced.
+# Current state is decided by the build clock, not hardcoded: the Version
+# 7.3 trio is LIVE until Dec 7, 2026, 04:00 UTC (official deadline) and
+# EXPIRED after it. render_livestream(as_of) flips every trio sentence —
+# heading, lede, row cells, reviewed line, past-batch note — on rebuild.
+# No copy buttons and no Redeem buttons on expired codes. No countdown to
+# the next stream: ~Jan 15, 2027 is a projection from the six-week cycle,
+# not announced.
 #
 # Recap facts verified Dec 6, 2026 against two live sources (Insider
 # Gaming 7.3 livestream summary + Siliconera). 7.2 trio rewards verified
@@ -1084,7 +1120,7 @@ LIVESTREAM_FAQ = [
         "How long do livestream codes last?",
         "About 64 hours. Since Version 7.0, every batch expires at 12:00 "
         "UTC+8 on the third day after the stream — 04:00 UTC. The Version "
-        "7.3 codes expired on December 7, 2026, at 04:00 UTC.",
+        "7.3 codes {{TRIO_FAQ}} December 7, 2026, at 04:00 UTC.",
     ),
     (
         "Do I need to watch the stream to redeem the codes?",
@@ -1118,7 +1154,7 @@ LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream</title>
-<meta name="description" content="Genshin Impact livestream codes for Version 7.3 — the three codes expired December 7, 2026. Next stream expected around January 15, 2027 for Version 7.4. How livestream codes work, and the 7.2 archive.">
+<meta name="description" content="Genshin Impact livestream codes for Version 7.3 — the three codes {{TRIO_META}} December 7, 2026. Next stream expected around January 15, 2027 for Version 7.4. How livestream codes work, and the 7.2 archive.">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/favicon.png">
@@ -1126,7 +1162,7 @@ LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream">
-<meta property="og:description" content="Version 7.3 livestream codes expired December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
+<meta property="og:description" content="Version 7.3 livestream codes {{TRIO_META}} December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
 <meta property="og:url" content="https://freegenshincodes.com/livestream-codes/">
 <meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -1134,7 +1170,7 @@ LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
 <meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream">
-<meta name="twitter:description" content="Version 7.3 livestream codes expired December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
+<meta name="twitter:description" content="Version 7.3 livestream codes {{TRIO_META}} December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -1217,7 +1253,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <div class="pagehead">
 <h1>Genshin Impact Livestream Codes</h1>
 <p class="sub">Three codes arrive with every version's Special Program livestream — and they expire in about three days. This page tracks the current batch, what the stream announced, and when the next one is expected.</p>
-<p class="reviewed">Last reviewed December 6, 2026. The Version 7.3 codes expired December 7, 2026, 04:00 UTC.</p>
+<p class="reviewed">Last reviewed {{CHECKED_LONG}}. {{TRIO_REVIEWED}}</p>
 <a class="chip-link" href="/">Looking for a code that works now? See all active Genshin Impact codes &rarr;</a>
 </div>
 
@@ -1234,16 +1270,16 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <section>
 <h2 class="sec">Version 7.3 — &ldquo;The World She Loves&rdquo;</h2>
-<p class="sec-sub">The 7.3 Special Program aired Friday, December 4, 2026. Its three codes expired December 7, 2026, at 04:00 UTC — the official deadline.</p>
+<p class="sec-sub">The 7.3 Special Program aired Friday, December 4, 2026. Its three codes {{TRIO_VERB}} December 7, 2026, at 04:00 UTC — the official deadline.</p>
 <div class="batch">
-<h3>The 7.3 codes — expired</h3>
-<p class="lede">300 Primogems in total, plus one bonus item per code. These codes no longer work — the codes that still work are on the <a href="/">active list</a>.</p>
+<h3>The 7.3 codes — {{TRIO_STATE}}</h3>
+<p class="lede">300 Primogems in total, plus one bonus item per code. {{TRIO_LEDE}}</p>
 <table class="ct">
 <thead><tr><th>Code</th><th>Rewards</th><th>Status</th></tr></thead>
 <tbody>
-<tr><td><code>THEWORLDSHELOVES</code></td><td>100 Primogems + 10 Mystic Enhancement Ore</td><td><span class="exp">Expired Dec 7, 2026, 04:00 UTC</span></td></tr>
-<tr><td><code>CRYOARCHONAFS</code></td><td>100 Primogems + 5 Hero&rsquo;s Wit</td><td><span class="exp">Expired Dec 7, 2026, 04:00 UTC</span></td></tr>
-<tr><td><code>THEHEADMAID</code></td><td>100 Primogems + 50,000 Mora</td><td><span class="exp">Expired Dec 7, 2026, 04:00 UTC</span></td></tr>
+<tr><td><code>THEWORLDSHELOVES</code></td><td>100 Primogems + 10 Mystic Enhancement Ore</td><td><span class="exp">{{TRIO_CELL}}</span></td></tr>
+<tr><td><code>CRYOARCHONAFS</code></td><td>100 Primogems + 5 Hero&rsquo;s Wit</td><td><span class="exp">{{TRIO_CELL}}</span></td></tr>
+<tr><td><code>THEHEADMAID</code></td><td>100 Primogems + 50,000 Mora</td><td><span class="exp">{{TRIO_CELL}}</span></td></tr>
 </tbody>
 </table>
 </div>
@@ -1274,7 +1310,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <section>
 <h2 class="sec">Past batches</h2>
-<p class="sec-sub">The previous batch, for reference — the 7.3 batch above is the most recent expired one.</p>
+<p class="sec-sub">{{PAST_SUB}}</p>
 <div class="batch">
 <h3>Version 7.2 — expired</h3>
 <p class="lede">The 7.2 Special Program aired October 23, 2026. Its three codes expired October 26, 2026, at 04:00 UTC.</p>
@@ -1313,10 +1349,10 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 """
 
 
-def livestream_faq_html():
+def livestream_faq_html(faq=None):
     import html as _html
     parts = []
-    for q, a in LIVESTREAM_FAQ:
+    for q, a in (faq if faq is not None else LIVESTREAM_FAQ):
         # Answers render as plain text, exactly as in the JSON-LD — no links
         # inside answers, so visible text and JSON-LD match word for word.
         parts.append(
@@ -1326,7 +1362,7 @@ def livestream_faq_html():
     return "".join(parts)
 
 
-def livestream_faq_json_ld():
+def livestream_faq_json_ld(faq=None):
     data = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -1336,16 +1372,58 @@ def livestream_faq_json_ld():
                 "name": q,
                 "acceptedAnswer": {"@type": "Answer", "text": a},
             }
-            for q, a in LIVESTREAM_FAQ
+            for q, a in (faq if faq is not None else LIVESTREAM_FAQ)
         ],
     }
     return json.dumps(data, ensure_ascii=False)
 
 
-def render_livestream():
+def render_livestream(as_of):
+    # Clock-aware trio wording: the 7.3 trio is live until TRIO_EXPIRY
+    # (Dec 7, 2026, 04:00 UTC, official deadline) and expired after it.
+    # Every trio sentence on the page flips on rebuild — nothing is
+    # hardcoded to today's state. The 7.2 archive rows stay "Expired"
+    # always, and the 6-Q FAQ is untouched.
+    trio_live = as_of < TRIO_EXPIRY
+    checked_long = fmt_date_long(as_of)
+    if trio_live:
+        trio = {
+            "{{CHECKED_LONG}}": checked_long,
+            "{{TRIO_REVIEWED}}": "The Version 7.3 codes are still live — "
+                                 "they expire December 7, 2026, 04:00 UTC.",
+            "{{TRIO_VERB}}": "expire",
+            "{{TRIO_STATE}}": "live now",
+            "{{TRIO_LEDE}}": "These codes still work — redeem them on the "
+                             "<a href=\"/\">active list</a> before they expire.",
+            "{{TRIO_CELL}}": "Expires Dec 7, 2026, 04:00 UTC — official deadline",
+            "{{PAST_SUB}}": "The previous batch, for reference.",
+            "{{TRIO_META}}": "expire",
+            "{{TRIO_FAQ}}": "expire on",
+        }
+    else:
+        trio = {
+            "{{CHECKED_LONG}}": checked_long,
+            "{{TRIO_REVIEWED}}": "The Version 7.3 codes expired December 7, "
+                                 "2026, 04:00 UTC.",
+            "{{TRIO_VERB}}": "expired",
+            "{{TRIO_STATE}}": "expired",
+            "{{TRIO_LEDE}}": "These codes no longer work — the codes that "
+                             "still work are on the <a href=\"/\">active list</a>.",
+            "{{TRIO_CELL}}": "Expired Dec 7, 2026, 04:00 UTC",
+            "{{PAST_SUB}}": "The previous batch, for reference — the 7.3 "
+                            "batch above is the most recent expired one.",
+            "{{TRIO_META}}": "expired",
+            "{{TRIO_FAQ}}": "expired on",
+        }
+    faq = [
+        (q, a.replace("{{TRIO_FAQ}}", trio["{{TRIO_FAQ}}"]))
+        for q, a in LIVESTREAM_FAQ
+    ]
     html = LIVESTREAM_TEMPLATE
-    html = html.replace("{{FAQ_HTML}}", livestream_faq_html())
-    html = html.replace("{{FAQ_JSON}}", livestream_faq_json_ld())
+    for token, value in trio.items():
+        html = html.replace(token, value)
+    html = html.replace("{{FAQ_HTML}}", livestream_faq_html(faq))
+    html = html.replace("{{FAQ_JSON}}", livestream_faq_json_ld(faq))
     return html, {"faq_count": len(LIVESTREAM_FAQ)}
 
 
@@ -1774,7 +1852,7 @@ CHECK_FAQ = [
         "Why do livestream codes expire so fast?",
         "HoYoverse sets a short deadline on stream codes — about 64 hours "
         "after the broadcast. The Version 7.3 trio, streamed on December 4, "
-        "ended December 7, 2026, at 04:00 UTC. Regular codes last longer, "
+        "{{TRIO_ENDED}} Regular codes last longer, "
         "from weeks to months, and some have no published expiry at all.",
     ),
 ]
@@ -1899,7 +1977,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <p class="sec-sub">A code is listed only after it clears all five steps. One source, however big, is never enough.</p>
 <ol class="pipe">
 <li><b>It starts at the stream</b><span>Three codes drop with each version&rsquo;s Special Program livestream, roughly every six weeks. The stream is the first source — the codes are read from the broadcast itself, not from a repost.</span></li>
-<li><b>The official recap confirms it</b><span>HoYoverse&rsquo;s own recap confirms the codes and the deadline. Livestream codes die fast — about 64 hours after the stream. The Version 7.3 trio, streamed on December 4, ended December 7, 2026, at 04:00 UTC.</span></li>
+<li><b>The official recap confirms it</b><span>HoYoverse&rsquo;s own recap confirms the codes and the deadline. Livestream codes die fast — about 64 hours after the stream. The Version 7.3 trio, streamed on December 4, {{TRIO_BODY}}</span></li>
 <li><b>Between streams, creator descriptions</b><span>Extra codes surface between streams in creator video descriptions and event announcements. Each one is checked before it is listed — a single mention is never enough.</span></li>
 <li><b>The two-source rule</b><span>A code is listed only when the same exact code appears on at least two independent sources, and where possible it is checked live on the official redemption page. If two sources cannot be found, the code is held — it is not published on a guess.</span></li>
 <li><b>The list is pruned on every rebuild</b><span>Every rebuild re-checks the whole list. A code whose deadline has passed, or that a second major source now marks expired, leaves the active list the same day it is caught. Expired livestream codes are kept with their dates on the <a href="/livestream-codes/">livestream page</a>.</span></li>
@@ -1972,10 +2050,24 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 """
 
 
-def check_faq_html():
+def check_faq_for(trio_active):
+    """How-we-check FAQ with the 7.3 trio wording resolved from the build
+    clock — 'ends' while the trio is live, 'ended' after the deadline."""
+    trio_ended = (
+        "ends December 7, 2026, at 04:00 UTC."
+        if trio_active else
+        "ended December 7, 2026, at 04:00 UTC."
+    )
+    return [
+        (q, a.replace("{{TRIO_ENDED}}", trio_ended))
+        for q, a in CHECK_FAQ
+    ]
+
+
+def check_faq_html(faq=None):
     import html as _html
     parts = []
-    for q, a in CHECK_FAQ:
+    for q, a in (faq if faq is not None else CHECK_FAQ):
         # Answers render as plain text, exactly as in the JSON-LD — no links
         # inside answers, so visible text and JSON-LD match word for word.
         parts.append(
@@ -1985,7 +2077,7 @@ def check_faq_html():
     return "".join(parts)
 
 
-def check_faq_json_ld():
+def check_faq_json_ld(faq=None):
     data = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -1995,16 +2087,24 @@ def check_faq_json_ld():
                 "name": q,
                 "acceptedAnswer": {"@type": "Answer", "text": a},
             }
-            for q, a in CHECK_FAQ
+            for q, a in (faq if faq is not None else CHECK_FAQ)
         ],
     }
     return json.dumps(data, ensure_ascii=False)
 
 
-def render_check():
+def render_check(as_of):
+    trio_active = as_of < TRIO_EXPIRY
+    faq = check_faq_for(trio_active)
+    trio_body = (
+        "ends December 7, 2026, at 04:00 UTC."
+        if trio_active else
+        "ended December 7, 2026, at 04:00 UTC."
+    )
     html = CHECK_TEMPLATE
-    html = html.replace("{{FAQ_HTML}}", check_faq_html())
-    html = html.replace("{{FAQ_JSON}}", check_faq_json_ld())
+    html = html.replace("{{TRIO_BODY}}", trio_body)
+    html = html.replace("{{FAQ_HTML}}", check_faq_html(faq))
+    html = html.replace("{{FAQ_JSON}}", check_faq_json_ld(faq))
     return html, {"faq_count": len(CHECK_FAQ)}
 
 
