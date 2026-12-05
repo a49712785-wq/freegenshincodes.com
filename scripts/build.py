@@ -631,6 +631,14 @@ def write_robots(out_dir):
         f.write(f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
 
 
+def write_cname(out_dir):
+    # GitHub Pages custom domain. Written on every build so the domain
+    # binding survives rebuilds (the Pages API refuses to set a custom
+    # domain before its certificate exists, so the CNAME file is the route).
+    with open(os.path.join(out_dir, "CNAME"), "w", encoding="utf-8") as f:
+        f.write("freegenshincodes.com\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build freegenshincodes.com homepage")
     parser.add_argument("--as-of", default=None,
@@ -646,6 +654,7 @@ def main():
         f.write(html)
     write_sitemap(args.out_dir, as_of)
     write_robots(args.out_dir)
+    write_cname(args.out_dir)
 
     pruned_now = [
         c["code"] for c in info["expired"]
