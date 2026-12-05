@@ -57,13 +57,15 @@ HERO_SUB = (
     "Every code that works right now, checked today. Copy a code, redeem it "
     "on HoYoverse's official page, and your rewards arrive in your in-game mail."
 )
+# {N} is replaced in render() with the live active-code count (numeral),
+# so the intro stays in sync when the list changes.
 LIST_INTRO_LIVE = (
-    "Thirteen codes are working right now. The three livestream codes at the "
-    "top expire at 04:00 UTC today — claim them first."
+    "{N} Genshin codes are working right now. The three livestream codes at "
+    "the top expire at 04:00 UTC today — claim them first."
 )
 LIST_INTRO_POST = (
-    "Ten codes are working right now. The three livestream codes from "
-    "December 4 expired this morning — the next batch arrives with the "
+    "{N} Genshin codes are working right now. The three livestream codes "
+    "from December 4 expired this morning — the next batch arrives with the "
     "Version 7.4 stream in January."
 )
 HOWTO_INTRO = (
@@ -234,12 +236,22 @@ TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
 <meta name="description" content="{{META_DESC}}">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="canonical" href="https://freegenshincodes.com/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Genshin Impact Redeem Codes — All Active Codes">
+<meta property="og:title" content="{{TITLE}}">
 <meta property="og:description" content="{{META_DESC}}">
 <meta property="og:url" content="https://freegenshincodes.com/">
+<meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{TITLE}}">
+<meta name="twitter:description" content="{{META_DESC}}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -323,7 +335,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <main>
 <div class="hero">
 <div class="bigstar">&#10022;</div>
-<h1>Genshin Impact Redeem Codes</h1>
+<h1>Genshin Codes — All Active Free Redeem Codes</h1>
 <span class="pill">&#10003; Checked {{CHECKED_PILL}}</span>
 <p class="totals"><b>{{TOTAL_CODES}} active codes</b> &middot; <b>{{TOTAL_PRIMOGEMS}} Primogems</b> right now</p>
 </div>
@@ -534,18 +546,19 @@ def render(as_of):
 
     checked_short = fmt_date_short(as_of)
     checked_long = fmt_date_long(as_of)
-    title = "Genshin Impact Redeem Codes — All Active Codes & How to Redeem"
+    month_year = f"{MONTHS[as_of.month - 1]} {as_of.year}"
+    title = f"Genshin Codes — All Active Redeem Codes ({month_year})"
     meta_desc = (
-        f"{len(active)} active Genshin Impact redeem codes — {total_primo} free "
-        f"Primogems right now. Copy a code, redeem it on HoYoverse's official "
-        f"page, and claim your rewards in-game. Checked {checked_long}."
+        f"{len(active)} active Genshin codes — {total_primo} free "
+        f"Primogems. Copy a code, redeem it on HoYoverse's official "
+        f"page. Checked {checked_long}."
     )
     state = (
         "pre-09:00-PKT Dec 7 (trio live)"
         if trio_active
         else "post-09:00-PKT Dec 7 (trio expired)"
     )
-    list_intro = LIST_INTRO_LIVE if trio_active else LIST_INTRO_POST
+    list_intro = (LIST_INTRO_LIVE if trio_active else LIST_INTRO_POST).replace("{N}", str(len(active)))
     totals_line = f"{len(active)} active codes · {total_primo} Primogems right now"
 
     html = TEMPLATE
@@ -759,12 +772,22 @@ HOWTO_TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Redeem Genshin Impact Codes (Website &amp; In-Game)</title>
 <meta name="description" content="Learn how to redeem Genshin Impact codes on HoYoverse's official redemption page or in-game on PC and Android. iPhone and iPad players must use the website. Steps, plus fixes for codes that don't work.">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="canonical" href="https://freegenshincodes.com/how-to-redeem/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
 <meta property="og:title" content="How to Redeem Genshin Impact Codes (Website &amp; In-Game)">
 <meta property="og:description" content="Redeem Genshin Impact codes on HoYoverse's official page or in-game — step by step, with fixes for codes that don't work.">
 <meta property="og:url" content="https://freegenshincodes.com/how-to-redeem/">
+<meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Redeem Genshin Impact Codes (Website &amp; In-Game)">
+<meta name="twitter:description" content="Redeem Genshin Impact codes on HoYoverse's official page or in-game — step by step, with fixes for codes that don't work.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -1087,12 +1110,22 @@ LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream</title>
 <meta name="description" content="Genshin Impact livestream codes for Version 7.3 — the three codes expired December 7, 2026. Next stream expected around January 15, 2027 for Version 7.4. How livestream codes work, and the 7.2 archive.">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="canonical" href="https://freegenshincodes.com/livestream-codes/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream">
 <meta property="og:description" content="Version 7.3 livestream codes expired December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
 <meta property="og:url" content="https://freegenshincodes.com/livestream-codes/">
+<meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream">
+<meta name="twitter:description" content="Version 7.3 livestream codes expired December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -1430,12 +1463,22 @@ PRIMOGEMS_TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Get Free Primogems in Genshin Impact (No Spending)</title>
 <meta name="description" content="Free Primogems in Genshin Impact, counted: about 6,400 a month without spending — daily commissions, events, Spiral Abyss, Imaginarium Theater and more, plus the pity math for a guaranteed 5-star.">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="canonical" href="https://freegenshincodes.com/free-primogems/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
 <meta property="og:title" content="How to Get Free Primogems in Genshin Impact (No Spending)">
 <meta property="og:description" content="About 6,400 free Primogems a month, counted like a ledger — plus the pity math for a guaranteed 5-star.">
 <meta property="og:url" content="https://freegenshincodes.com/free-primogems/">
+<meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How to Get Free Primogems in Genshin Impact (No Spending)">
+<meta name="twitter:description" content="About 6,400 free Primogems a month, counted like a ledger — plus the pity math for a guaranteed 5-star.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -1734,12 +1777,22 @@ CHECK_TEMPLATE = """<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How We Check Genshin Impact Codes</title>
 <meta name="description" content="How every Genshin Impact code on this site is checked: the five-step pipeline, the two-source rule, the three states a code can be in, and what 'verified' does — and does not — mean.">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
 <link rel="canonical" href="https://freegenshincodes.com/how-we-check/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
 <meta property="og:title" content="How We Check Genshin Impact Codes">
 <meta property="og:description" content="The whole checking process, out in the open: five steps, three states, and what 'verified' really means.">
 <meta property="og:url" content="https://freegenshincodes.com/how-we-check/">
+<meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="How We Check Genshin Impact Codes">
+<meta name="twitter:description" content="The whole checking process, out in the open: five steps, three states, and what 'verified' really means.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -1959,6 +2012,14 @@ def render_check():
 # ---------------------------------------------------------------------------
 UTIL_HEAD = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index, follow">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="apple-touch-icon" href="/assets/favicon.png">
+<meta property="og:image" content="https://freegenshincodes.com/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Free Genshin Codes — all active redeem codes">
+<meta name="twitter:card" content="summary_large_image">
 """
 
 UTIL_STYLE = """:root{--bg:#0D1226;--panel:#141B3D;--gold:#D8B56D;--ink:#F4F1E6;--peri:#8FA3D9;--aqua:#A8D8EA;--line:rgba(216,181,109,.28);--line-soft:rgba(143,163,217,.22)}
@@ -2029,6 +2090,8 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
 <meta property="og:title" content="About Free Genshin Codes">
 <meta property="og:description" content="A fan-run list of verified Genshin Impact redeem codes. Nothing more, nothing less.">
 <meta property="og:url" content="https://freegenshincodes.com/about/">
+<meta name="twitter:title" content="About Free Genshin Codes">
+<meta name="twitter:description" content="A fan-run list of verified Genshin Impact redeem codes. Nothing more, nothing less.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -2096,6 +2159,8 @@ CONTACT_TEMPLATE = """<!DOCTYPE html>
 <meta property="og:title" content="Contact Free Genshin Codes">
 <meta property="og:description" content="Email is the only way to reach us — there is no form, no account, and no chat.">
 <meta property="og:url" content="https://freegenshincodes.com/contact/">
+<meta name="twitter:title" content="Contact Free Genshin Codes">
+<meta name="twitter:description" content="Email is the only way to reach us — there is no form, no account, and no chat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -2164,6 +2229,8 @@ PRIVACY_TEMPLATE = """<!DOCTYPE html>
 <meta property="og:title" content="Privacy Policy — Free Genshin Codes">
 <meta property="og:description" content="Short version: this site collects nothing about you.">
 <meta property="og:url" content="https://freegenshincodes.com/privacy/">
+<meta name="twitter:title" content="Privacy Policy — Free Genshin Codes">
+<meta name="twitter:description" content="Short version: this site collects nothing about you.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
