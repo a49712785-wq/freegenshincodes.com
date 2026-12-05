@@ -591,6 +591,8 @@ def write_sitemap(out_dir, as_of):
         "<changefreq>daily</changefreq><priority>1.0</priority></url>\n"
         f"  <url><loc>{DOMAIN}/how-to-redeem/</loc><lastmod>{lastmod}</lastmod>"
         "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
+        f"  <url><loc>{DOMAIN}/livestream-codes/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
         "</urlset>\n"
     )
     with open(os.path.join(out_dir, "sitemap.xml"), "w", encoding="utf-8") as f:
@@ -640,6 +642,15 @@ def main():
         f.write(howto_html)
     print(f"wrote: {howto_path}")
     print(f"how-to-redeem FAQ questions: {howto_info['faq_count']}")
+
+    live_html, live_info = render_livestream()
+    live_dir = os.path.join(args.out_dir, "livestream-codes")
+    os.makedirs(live_dir, exist_ok=True)
+    live_path = os.path.join(live_dir, "index.html")
+    with open(live_path, "w", encoding="utf-8") as f:
+        f.write(live_html)
+    print(f"wrote: {live_path}")
+    print(f"livestream-codes FAQ questions: {live_info['faq_count']}")
 
 
 # ---------------------------------------------------------------------------
@@ -969,6 +980,289 @@ def render_howto():
     html = html.replace("{{FAQ_HTML}}", howto_faq_html())
     html = html.replace("{{FAQ_JSON}}", howto_faq_json_ld())
     return html, {"faq_count": len(HOWTO_FAQ)}
+
+
+# ---------------------------------------------------------------------------
+# /livestream-codes/ — third page. Version dossier / timeline shape: stream
+# day → expiry → next stream. Rebuilt per version. A DIFFERENT shape from
+# the hub's card list and the how-to's step pages, same Direction A tokens.
+#
+# Current state at build (Dec 7, 2026, post-09:00 PKT): the Version 7.3
+# trio EXPIRED Dec 7, 2026, 04:00 UTC (official deadline). This page shows
+# the trio as expired with its exact date — never as live. No copy buttons
+# and no Redeem buttons on expired codes. No countdown to the next stream:
+# ~Jan 15, 2027 is a projection from the six-week cycle, not announced.
+#
+# Recap facts verified Dec 6, 2026 against two live sources (Insider
+# Gaming 7.3 livestream summary + Siliconera). 7.2 trio rewards verified
+# against Fanstanza / GenshinPulse / GamesAndChill (all agree).
+# ---------------------------------------------------------------------------
+LIVESTREAM_FAQ = [
+    (
+        "When is the next Genshin Impact livestream?",
+        "The next Special Program is expected around January 15, 2027, for "
+        "Version 7.4 — HoYoverse has not announced it yet. Streams run "
+        "roughly every six weeks, about 12 days before a version launches, "
+        "usually on a Friday at 12:00 UTC.",
+    ),
+    (
+        "How long do livestream codes last?",
+        "About 64 hours. Since Version 7.0, every batch expires at 12:00 "
+        "UTC+8 on the third day after the stream — 04:00 UTC. The Version "
+        "7.3 codes expired on December 7, 2026, at 04:00 UTC.",
+    ),
+    (
+        "Do I need to watch the stream to redeem the codes?",
+        "No. The three codes are published in full in the official recap "
+        "about an hour after the stream starts, and this page lists them "
+        "too. You only need to redeem them before they expire.",
+    ),
+    (
+        "Why did the Version 7.3 codes expire so fast?",
+        "Livestream codes are the shortest-lived codes in the game — about "
+        "three days from the stream. Regular codes last weeks or months. "
+        "The codes that still work are on the active list.",
+    ),
+    (
+        "How many Primogems do livestream codes give?",
+        "300 Primogems in total — three codes, 100 Primogems each — plus "
+        "one bonus item per code: Mystic Enhancement Ore, Hero's Wit, or "
+        "Mora.",
+    ),
+    (
+        "Where do I redeem a livestream code?",
+        "On HoYoverse's official redemption page, or in-game through the "
+        "Paimon menu, Settings, Account, Redeem Code. Rewards arrive in "
+        "your in-game mail — claim them within 30 days.",
+    ),
+]
+
+LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream</title>
+<meta name="description" content="Genshin Impact livestream codes for Version 7.3 — the three codes expired December 7, 2026. Next stream expected around January 15, 2027 for Version 7.4. How livestream codes work, and the 7.2 archive.">
+<link rel="canonical" href="https://freegenshincodes.com/livestream-codes/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream">
+<meta property="og:description" content="Version 7.3 livestream codes expired December 7, 2026. Next stream expected around January 15, 2027. How livestream codes work.">
+<meta property="og:url" content="https://freegenshincodes.com/livestream-codes/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">{{FAQ_JSON}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://freegenshincodes.com/"},{"@type":"ListItem","position":2,"name":"Livestream Codes","item":"https://freegenshincodes.com/livestream-codes/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<style>
+:root{--bg:#0D1226;--panel:#141B3D;--gold:#D8B56D;--ink:#F4F1E6;--peri:#8FA3D9;--aqua:#A8D8EA;--line:rgba(216,181,109,.28);--line-soft:rgba(143,163,217,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;font-size:16px}
+a{color:var(--aqua);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+header.site{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:10px;padding:16px 0;flex-wrap:wrap}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.brand .star{color:var(--aqua)}
+nav.links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav.links a{color:var(--peri)}
+nav.links a:hover{color:var(--gold)}
+.crumb{font-size:13px;color:var(--peri);padding:18px 0 0}
+.crumb a{color:var(--peri)}
+.pagehead{padding:20px 0 8px;border-bottom:1px solid var(--line)}
+.pagehead h1{font-family:Cinzel,Georgia,serif;font-size:clamp(26px,4.4vw,38px);line-height:1.18;color:var(--ink)}
+.pagehead .sub{color:var(--peri);margin-top:10px;max-width:640px}
+.reviewed{font-size:12.5px;color:var(--peri);margin-top:10px}
+.chip-link{display:inline-block;margin-top:16px;font-size:14px;font-weight:600;color:var(--aqua);border:1px solid rgba(168,216,234,.5);border-radius:999px;padding:8px 16px;background:rgba(168,216,234,.08)}
+.chip-link:hover{background:rgba(168,216,234,.16);text-decoration:none}
+section{padding:28px 0 4px}
+h2.sec{font-family:Cinzel,Georgia,serif;font-size:22px;color:var(--gold);margin-bottom:4px}
+.sec-sub{color:var(--peri);font-size:14.5px;margin-bottom:14px}
+.tl{position:relative;margin:18px 0 0 8px;padding-left:26px;border-left:2px solid rgba(216,181,109,.4)}
+.tl-node{position:relative;padding:0 0 20px}
+.tl-node:last-child{padding-bottom:0}
+.tl-node::before{content:"";position:absolute;left:-33px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--gold)}
+.tl-date{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;font-weight:600;color:var(--gold)}
+.tl-node h3{font-size:16.5px;margin:4px 0}
+.tl-node p{font-size:14.5px;color:var(--peri)}
+.tl-node p b{color:var(--ink)}
+.batch{border:1px solid var(--line-soft);border-radius:14px;padding:20px;background:var(--panel)}
+.batch h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.batch .lede{color:var(--peri);font-size:14.5px;margin:6px 0 4px}
+table.ct{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
+table.ct th,table.ct td{text-align:left;vertical-align:top;padding:12px 10px;border-top:1px solid var(--line-soft)}
+table.ct th{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:14px;letter-spacing:.03em}
+table.ct td code{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:600;color:var(--gold);font-size:14px;word-break:break-all}
+table.ct td:nth-child(3){color:var(--peri)}
+@media(max-width:640px){table.ct,table.ct tbody,table.ct tr,table.ct td{display:block}table.ct thead{display:none}table.ct td{border-top:0;padding:4px 0}table.ct tr{border-top:1px solid var(--line-soft);padding:10px 0}table.ct td:nth-child(2)::before{content:"Rewards: ";font-weight:600;color:var(--ink)}table.ct td:nth-child(3)::before{content:"Status: ";font-weight:600;color:var(--ink)}}
+.exp{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line-soft);color:var(--peri);background:rgba(143,163,217,.08)}
+.recap{list-style:none;margin-top:10px}
+.recap li{padding:9px 0 9px 26px;position:relative;border-top:1px solid var(--line-soft);font-size:15px}
+.recap li:first-child{border-top:0}
+.recap li::before{content:"\\2726";position:absolute;left:2px;top:9px;color:var(--gold);font-size:13px}
+.recap li b{color:var(--ink)}
+.nextbox{border:1px solid var(--gold);border-radius:14px;padding:18px;background:rgba(216,181,109,.07)}
+.nextbox h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.nextbox p{margin-top:8px;font-size:15px;color:var(--peri)}
+.nextbox p b{color:var(--ink)}
+.claim{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+.claim h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.claim p{margin-top:8px;font-size:15px;color:var(--peri)}
+.faq-item{border-top:1px solid var(--line-soft);padding:16px 0}
+.faq-item h3{font-size:16.5px;margin-bottom:6px}
+.faq-item p{color:var(--peri);font-size:14.5px}
+footer.site{border-top:1px solid var(--line);margin-top:34px;padding:26px 0 40px;color:var(--peri);font-size:13.5px}
+footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><div class="nav">
+<span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+</div></div></header>
+
+<main>
+<div class="wrap">
+<p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; Livestream Codes</p>
+
+<div class="pagehead">
+<h1>Genshin Impact Livestream Codes</h1>
+<p class="sub">Three codes arrive with every version's Special Program livestream — and they expire in about three days. This page tracks the current batch, what the stream announced, and when the next one is expected.</p>
+<p class="reviewed">Last reviewed December 6, 2026. The Version 7.3 codes expired December 7, 2026, 04:00 UTC.</p>
+<a class="chip-link" href="/">Looking for a code that works now? See all active Genshin Impact codes &rarr;</a>
+</div>
+
+<section>
+<h2 class="sec">How a livestream batch works</h2>
+<p class="sec-sub">Every version follows the same four steps — about six weeks apart.</p>
+<div class="tl">
+<div class="tl-node"><span class="tl-date">Dec 4, 2026 &middot; 12:00 UTC</span><h3>The Special Program airs</h3><p>HoYoverse streams on YouTube and Twitch, usually on a Friday. <b>Three codes drop at intervals</b> during the 30–40 minute stream.</p></div>
+<div class="tl-node"><span class="tl-date">Dec 4, 2026 &middot; ~13:00 UTC</span><h3>The official recap</h3><p>The codes are published in full on X (@GenshinImpact) and HoYoLAB, about an hour after the stream starts. <b>You do not need to have watched the stream</b> to redeem them.</p></div>
+<div class="tl-node"><span class="tl-date">Dec 7, 2026 &middot; 04:00 UTC</span><h3>The codes expire</h3><p>Since Version 7.0, every batch dies at <b>12:00 UTC+8 on the third day after the stream</b> — 04:00 UTC. After that, the codes no longer work.</p></div>
+<div class="tl-node"><span class="tl-date">~Jan 15, 2027 &middot; expected</span><h3>The next Special Program</h3><p>For Version 7.4. <b>HoYoverse has not announced it yet</b> — this date is a projection from the six-week cycle, not a confirmed stream.</p></div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Version 7.3 — &ldquo;The World She Loves&rdquo;</h2>
+<p class="sec-sub">The 7.3 Special Program aired Friday, December 4, 2026. Its three codes expired December 7, 2026, at 04:00 UTC — the official deadline.</p>
+<div class="batch">
+<h3>The 7.3 codes — expired</h3>
+<p class="lede">300 Primogems in total, plus one bonus item per code. These codes no longer work — the codes that still work are on the <a href="/">active list</a>.</p>
+<table class="ct">
+<thead><tr><th>Code</th><th>Rewards</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><code>THEWORLDSHELOVES</code></td><td>100 Primogems + 10 Mystic Enhancement Ore</td><td><span class="exp">Expired Dec 7, 2026, 04:00 UTC</span></td></tr>
+<tr><td><code>CRYOARCHONAFS</code></td><td>100 Primogems + 5 Hero&rsquo;s Wit</td><td><span class="exp">Expired Dec 7, 2026, 04:00 UTC</span></td></tr>
+<tr><td><code>THEHEADMAID</code></td><td>100 Primogems + 50,000 Mora</td><td><span class="exp">Expired Dec 7, 2026, 04:00 UTC</span></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section>
+<h2 class="sec">What else the 7.3 stream announced</h2>
+<p class="sec-sub">Version 7.3 launches December 16, 2026. The headlines from the Special Program:</p>
+<ul class="recap">
+<li><b>Two new five-star characters:</b> Anastasya, the Tsaritsa (Cryo bow), and Danica, her head maid (Electro claymore) — Phase 1 banners, December 16 to January 5.</li>
+<li><b>Phase 2 reruns:</b> Nicole and Varka return, January 6 to 26.</li>
+<li><b>Archon Quest Chapter VII,</b> Acts VII (&ldquo;To a Dawn Unstained&rdquo;) and VIII (&ldquo;The World She Loves&rdquo;).</li>
+<li><b>New weekly boss M.E.T.A.</b> (Matrix of Eternally Transcendent Algorithms) and overworld boss Chimeric Shellspinner.</li>
+<li><b>New artifact sets:</b> Epochal Advent and Empyrean Sojourn.</li>
+<li><b>No new area</b> in Version 7.3.</li>
+<li><b>Main event:</b> &ldquo;The Wind&rsquo;s Refrain, the Flower&rsquo;s Name&rdquo;, with a free four-star claymore, Blazing Lionfang.</li>
+</ul>
+<p style="margin-top:14px"><a href="/version-7-3/">Full version guide &rarr;</a></p>
+</section>
+
+<section>
+<div class="nextbox">
+<h3>The next stream — Version 7.4</h3>
+<p><b>Expected around January 15, 2027 — not yet announced by HoYoverse.</b></p>
+<p>Version 7.4 is expected to launch around January 27, 2027, on the usual 42-day cycle, with its Special Program about 12 days before. There is no countdown here until HoYoverse announces the stream date — HoYoverse usually announces it on HoYoLAB about two days ahead.</p>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Past batches</h2>
+<p class="sec-sub">The previous batch, for reference. Older expired codes live in the full archive.</p>
+<div class="batch">
+<h3>Version 7.2 — expired</h3>
+<p class="lede">The 7.2 Special Program aired October 23, 2026. Its three codes expired October 26, 2026, at 04:00 UTC.</p>
+<table class="ct">
+<thead><tr><th>Code</th><th>Rewards</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><code>HOUROFRUIN</code></td><td>100 Primogems + 10 Mystic Enhancement Ore</td><td><span class="exp">Expired Oct 26, 2026, 04:00 UTC</span></td></tr>
+<tr><td><code>EXPERTMITYA</code></td><td>100 Primogems + 5 Hero&rsquo;s Wit</td><td><span class="exp">Expired Oct 26, 2026, 04:00 UTC</span></td></tr>
+<tr><td><code>PHOTOTIME</code></td><td>100 Primogems + 50,000 Mora</td><td><span class="exp">Expired Oct 26, 2026, 04:00 UTC</span></td></tr>
+</tbody>
+</table>
+</div>
+<p style="margin-top:14px"><a href="/expired-codes/">Full expired archive, with dates &rarr;</a></p>
+</section>
+
+<section>
+<div class="claim">
+<h3>How to claim a livestream code</h3>
+<p>When the next batch drops, redeem each code on HoYoverse&rsquo;s official redemption page, or in-game through the Paimon menu &rarr; Settings &rarr; Account &rarr; Redeem Code. Rewards arrive in your in-game mail — claim them within 30 days. <a href="/how-to-redeem/">Full steps, screenshots and fixes &rarr;</a></p>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Questions, answered</h2>
+{{FAQ_HTML}}
+</section>
+</div>
+</main>
+
+<footer class="site"><div class="wrap">
+<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
+</div></footer>
+</body>
+</html>
+"""
+
+
+def livestream_faq_html():
+    import html as _html
+    parts = []
+    for q, a in LIVESTREAM_FAQ:
+        # Answers render as plain text, exactly as in the JSON-LD — no links
+        # inside answers, so visible text and JSON-LD match word for word.
+        parts.append(
+            f'<div class="faq-item"><h3>{_html.escape(q)}</h3>'
+            f"<p>{_html.escape(a)}</p></div>"
+        )
+    return "".join(parts)
+
+
+def livestream_faq_json_ld():
+    data = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            }
+            for q, a in LIVESTREAM_FAQ
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def render_livestream():
+    html = LIVESTREAM_TEMPLATE
+    html = html.replace("{{FAQ_HTML}}", livestream_faq_html())
+    html = html.replace("{{FAQ_JSON}}", livestream_faq_json_ld())
+    return html, {"faq_count": len(LIVESTREAM_FAQ)}
 
 
 if __name__ == "__main__":
