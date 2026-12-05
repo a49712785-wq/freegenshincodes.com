@@ -814,7 +814,7 @@ HOWTO_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Redeem Genshin Impact Codes (Website &amp; In-Game)</title>
-<meta name="description" content="Learn how to redeem Genshin Impact codes on HoYoverse's official redemption page or in-game on PC and Android. iPhone and iPad players must use the website. Steps, plus fixes for codes that don't work.">
+<meta name="description" content="Redeem Genshin Impact codes on HoYoverse's official page or in-game on PC and Android. iPhone and iPad must use the website — steps and fixes inside.">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/favicon.png">
@@ -1154,7 +1154,7 @@ LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream</title>
-<meta name="description" content="Genshin Impact livestream codes for Version 7.3 — the three codes {{TRIO_META}} December 7, 2026. Next stream expected around January 15, 2027 for Version 7.4. How livestream codes work, and the 7.2 archive.">
+<meta name="description" content="Genshin Impact livestream codes for Version 7.3 — the three codes {{TRIO_META}} December 7, 2026. Next stream expected around January 15, 2027.">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/favicon.png">
@@ -1549,7 +1549,7 @@ PRIMOGEMS_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Get Free Primogems in Genshin Impact (No Spending)</title>
-<meta name="description" content="Free Primogems in Genshin Impact, counted: about 6,400 a month without spending — daily commissions, events, Spiral Abyss, Imaginarium Theater and more, plus the pity math for a guaranteed 5-star.">
+<meta name="description" content="Free Primogems in Genshin Impact, counted: about 6,400 a month without spending — commissions, events, Spiral Abyss and more, plus pity math for a 5-star.">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/favicon.png">
@@ -1650,7 +1650,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; Free Primogems</p>
 
 <div class="pagehead">
-<h1>Free Primogems, without spending a rupee</h1>
+<h1>Free Primogems, without spending a cent</h1>
 <p class="sub">Every free Primogem source, counted like a ledger — what it pays, how often, and what it adds up to in a month. No generators, no logins, no spending.</p>
 <p class="reviewed">Last reviewed December 6, 2026.</p>
 <a class="chip-link" href="/">Looking for a code? See all active Genshin Impact codes &rarr;</a>
@@ -1863,7 +1863,7 @@ CHECK_TEMPLATE = """<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How We Check Genshin Impact Codes</title>
-<meta name="description" content="How every Genshin Impact code on this site is checked: the five-step pipeline, the two-source rule, the three states a code can be in, and what 'verified' does — and does not — mean.">
+<meta name="description" content="How every Genshin Impact code on this site is checked: the five-step pipeline, the two-source rule, and what 'verified' does — and does not — mean.">
 <meta name="robots" content="index, follow">
 <link rel="icon" type="image/png" href="/assets/favicon.png">
 <link rel="apple-touch-icon" href="/assets/favicon.png">
@@ -2192,7 +2192,7 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 """ + UTIL_HEAD + """<title>About Free Genshin Codes</title>
-<meta name="description" content="Free Genshin Codes is a fan-run list of verified Genshin Impact redeem codes, checked against multiple sources and updated as codes land and expire. No login, no accounts, no affiliation with HoYoverse.">
+<meta name="description" content="Free Genshin Codes is a fan-run list of verified Genshin Impact redeem codes, checked against multiple sources and updated as codes land and expire.">
 <link rel="canonical" href="https://freegenshincodes.com/about/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
@@ -2261,7 +2261,7 @@ CONTACT_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 """ + UTIL_HEAD + """<title>Contact Free Genshin Codes</title>
-<meta name="description" content="Contact Free Genshin Codes: report a code that stopped working, a new code you spotted, or a correction. Email only — the site never asks for a password, login details, or UID.">
+<meta name="description" content="Contact Free Genshin Codes: report a code that stopped working, a new code you spotted, or a correction. Email only — never a password or login.">
 <link rel="canonical" href="https://freegenshincodes.com/contact/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
@@ -2331,7 +2331,7 @@ PRIVACY_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
 """ + UTIL_HEAD + """<title>Privacy Policy — Free Genshin Codes</title>
-<meta name="description" content="Privacy policy for Free Genshin Codes: no analytics, no accounts, no cookies of its own, and no personal data collected. Static HTML hosted on GitHub Pages.">
+<meta name="description" content="Privacy policy for Free Genshin Codes: no analytics, no accounts, no cookies of its own, and no personal data collected.">
 <link rel="canonical" href="https://freegenshincodes.com/privacy/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
