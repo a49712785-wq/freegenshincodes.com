@@ -121,7 +121,7 @@ FAQ = [
     ),
     (
         "Do I need Adventure Rank 10 to redeem codes?",
-        "Most trackers say yes, and that is the practical rule. HoYoverse's "
+        "Most code lists say yes, and that is the practical rule. HoYoverse's "
         "own redemption page does not state an Adventure Rank — it only asks "
         "for a created character and a linked account. If you are below Rank "
         "10 and a code fails, that is the most likely reason.",
@@ -134,7 +134,7 @@ FAQ = [
     ),
     (
         "Is this site affiliated with HoYoverse?",
-        "No. This is a fan-run tracker. It is not affiliated with, endorsed "
+        "No. This is a fan-run site. It is not affiliated with, endorsed "
         "by, or connected to HoYoverse or Genshin Impact. Every Redeem button "
         "goes to HoYoverse's own redemption page, and this site never asks "
         "for your login, UID or password.",
@@ -312,7 +312,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <!-- Built {{BUILD_AS_OF}} · state: {{BUILD_STATE}} · {{TOTAL_CODES}} active codes · {{TOTAL_PRIMOGEMS}} Primogems -->
 <header class="site"><div class="wrap"><div class="nav">
 <span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
-<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/how-we-check/">How We Check</a></nav>
 </div></div></header>
 
 <main>
@@ -358,7 +358,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <section>
 <div class="strip">
 <h2>Version 7.3 &mdash; &ldquo;The World She Loves&rdquo;</h2>
-<p>{{VERSION_STRIP}} <a href="/version-7-3/">Full version guide &rarr;</a></p>
+<p>{{VERSION_STRIP}} <a href="/livestream-codes/">Stream recap &rarr;</a></p>
 </div>
 </section>
 
@@ -369,13 +369,13 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <section>
 <h2 class="sec">Recently expired</h2>
-<p class="sec-sub">{{EXPIRED_TEASER}} <a href="/expired-codes/">Full archive, with dates &rarr;</a></p>
+<p class="sec-sub">{{EXPIRED_TEASER}} <a href="/livestream-codes/">Expired trios, with dates &rarr;</a></p>
 </section>
 </div>
 </main>
 
 <footer class="site"><div class="wrap">
-<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
 <p style="margin-top:8px">Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
@@ -597,6 +597,12 @@ def write_sitemap(out_dir, as_of):
         "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
         f"  <url><loc>{DOMAIN}/how-we-check/</loc><lastmod>{lastmod}</lastmod>"
         "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
+        f"  <url><loc>{DOMAIN}/about/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>monthly</changefreq><priority>0.6</priority></url>\n"
+        f"  <url><loc>{DOMAIN}/contact/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>monthly</changefreq><priority>0.6</priority></url>\n"
+        f"  <url><loc>{DOMAIN}/privacy/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>monthly</changefreq><priority>0.6</priority></url>\n"
         "</urlset>\n"
     )
     with open(os.path.join(out_dir, "sitemap.xml"), "w", encoding="utf-8") as f:
@@ -673,6 +679,17 @@ def main():
         f.write(check_html)
     print(f"wrote: {check_path}")
     print(f"how-we-check FAQ questions: {check_info['faq_count']}")
+
+    for slug, renderer in (("about", render_about),
+                           ("contact", render_contact),
+                           ("privacy", render_privacy)):
+        page_html = renderer()
+        page_dir = os.path.join(args.out_dir, slug)
+        os.makedirs(page_dir, exist_ok=True)
+        page_path = os.path.join(page_dir, "index.html")
+        with open(page_path, "w", encoding="utf-8") as f:
+            f.write(page_html)
+        print(f"wrote: {page_path}")
 
 
 # ---------------------------------------------------------------------------
@@ -834,7 +851,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <body>
 <header class="site"><div class="wrap"><div class="nav">
 <span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
-<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/how-we-check/">How We Check</a></nav>
 </div></div></header>
 
 <main>
@@ -957,7 +974,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 </main>
 
 <footer class="site"><div class="wrap">
-<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
 <p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
@@ -1144,7 +1161,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <body>
 <header class="site"><div class="wrap"><div class="nav">
 <span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
-<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/how-we-check/">How We Check</a></nav>
 </div></div></header>
 
 <main>
@@ -1198,7 +1215,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <li><b>No new area</b> in Version 7.3.</li>
 <li><b>Main event:</b> &ldquo;The Wind&rsquo;s Refrain, the Flower&rsquo;s Name&rdquo;, with a free four-star claymore, Blazing Lionfang.</li>
 </ul>
-<p style="margin-top:14px"><a href="/version-7-3/">Full version guide &rarr;</a></p>
+<p style="margin-top:14px"><a href="/">All active codes &rarr;</a></p>
 </section>
 
 <section>
@@ -1211,7 +1228,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <section>
 <h2 class="sec">Past batches</h2>
-<p class="sec-sub">The previous batch, for reference. Older expired codes live in the full archive.</p>
+<p class="sec-sub">The previous batch, for reference — the 7.3 batch above is the most recent expired one.</p>
 <div class="batch">
 <h3>Version 7.2 — expired</h3>
 <p class="lede">The 7.2 Special Program aired October 23, 2026. Its three codes expired October 26, 2026, at 04:00 UTC.</p>
@@ -1224,7 +1241,6 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 </tbody>
 </table>
 </div>
-<p style="margin-top:14px"><a href="/expired-codes/">Full expired archive, with dates &rarr;</a></p>
 </section>
 
 <section>
@@ -1242,7 +1258,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 </main>
 
 <footer class="site"><div class="wrap">
-<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
 <p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
@@ -1492,7 +1508,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <body>
 <header class="site"><div class="wrap"><div class="nav">
 <span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
-<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/how-we-check/">How We Check</a></nav>
 </div></div></header>
 
 <main>
@@ -1515,7 +1531,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 <tr><td class="src">Daily Commissions</td><td>Daily</td><td class="amt">1,800</td><td>60 a day: four commissions at 10 each, plus 20 from Katheryne when all four are done. Unlocks at AR 12. The backbone — never skip a day.</td></tr>
 <tr><td class="src">Spiral Abyss, Floors 9–12</td><td>Monthly</td><td class="amt">800</td><td>Full 36-star clear, up to 800. Resets on the 16th — since Version 4.7 it resets once a month, not twice. Partial clears pay less.</td></tr>
 <tr><td class="src">Imaginarium Theater</td><td>Monthly</td><td class="amt">1,000</td><td>Up to 1,000 a season: 800 across the ten acts, plus 200 from the two Lunar Arcana challenges. Needs AR 35. Stop at Visionary and it is 800.</td></tr>
-<tr><td class="src">Limited-time events</td><td>Per version</td><td class="amt">~1,550</td><td>About 2,200 per 42-day version: a flagship event (~1,000) plus two or three smaller events (~420 each). The biggest variable in the ledger — see the current events on the <a href="/version-7-3/">version page</a>.</td></tr>
+<tr><td class="src">Limited-time events</td><td>Per version</td><td class="amt">~1,550</td><td>About 2,200 per 42-day version: a flagship event (~1,000) plus two or three smaller events (~420 each). The biggest variable in the ledger — see the current events in the <a href="/livestream-codes/">livestream recap</a>.</td></tr>
 <tr><td class="src">Version maintenance</td><td>Per version</td><td class="amt">~430</td><td>600 per version by in-game mail: 300 for the maintenance (60 per hour the servers are down) + 300 for issue fixes. Needs AR 5; claim before the version ends.</td></tr>
 <tr><td class="src">Redeem codes</td><td>As they drop</td><td class="amt">~165</td><td>New codes pay about 130–200 Primogems a month between streams. The codes that work right now are on the active list.</td></tr>
 <tr><td class="src">Free Battle Pass</td><td>Per version</td><td class="amt">~570</td><td>Sojourner&rsquo;s Battle Pass pays 5 Acquaint Fates by level 50 — 800 Primogems&rsquo; worth of wishes per version. Acquaint Fates work on the standard banner only.</td></tr>
@@ -1596,7 +1612,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 </main>
 
 <footer class="site"><div class="wrap">
-<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
 <p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
@@ -1651,12 +1667,12 @@ def render_primogems():
 # - No code list on this page. Exactly two code strings appear, the two
 #   disputed examples the outline requires (PJ2KEBRAYSRM, GENSHINGIFT);
 #   no other code string, no Redeem buttons, no expiry chips.
-# - /expired-codes/ does NOT exist (owner deferred it Dec 6 — no volume
-#   in his keyword list), so this page never links to it — not even in
-#   the nav. Expired livestream codes are pointed at /livestream-codes/
-#   (which carries the expired 7.3 and 7.2 trios with dates) and the
-#   hub's expired teaser. The nav on this page also omits /version-7-3/,
-#   which is likewise deferred and would be a dead link.
+# - /expired-codes/ and /version-7-3/ do NOT exist (owner deferred both
+#   Dec 6 — no volume in his keyword list), so no page links to either —
+#   not in the nav, not in the body, not in the footer. The nav on every
+#   page lists only the five live content pages. Expired livestream codes
+#   are pointed at /livestream-codes/ (which carries the expired 7.3 and
+#   7.2 trios with dates) and the hub's expired teaser.
 # - "tracker"/"corroborated" never appear in public copy; sources are
 #   described generically as independent code lists / creator
 #   descriptions. "Verified" means: same exact code on at least two
@@ -1881,7 +1897,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 </main>
 
 <footer class="site"><div class="wrap">
-<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
 <p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
@@ -1924,6 +1940,288 @@ def render_check():
     html = html.replace("{{FAQ_HTML}}", check_faq_html())
     html = html.replace("{{FAQ_JSON}}", check_faq_json_ld())
     return html, {"faq_count": len(CHECK_FAQ)}
+
+
+# ---------------------------------------------------------------------------
+# Utility pages — sixth, seventh, eighth pages. Short, honest, no FAQPage,
+# no sameAs. Each a DIFFERENT simple shape, same Direction A tokens.
+# /about/ = statement page with a do / never-do pair.
+# /contact/ = one contact card, email only, no form.
+# /privacy/ = short numbered policy list, written from what the site
+# actually does: no analytics, no accounts, no cookies of its own, no
+# personal data collected; static HTML on GitHub Pages; fonts from
+# Google Fonts. Verified Dec 6, 2026 — grep of this file finds no
+# gtag/analytics/pixel snippet and no localStorage/cookie use.
+# ---------------------------------------------------------------------------
+UTIL_HEAD = """<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+"""
+
+UTIL_STYLE = """:root{--bg:#0D1226;--panel:#141B3D;--gold:#D8B56D;--ink:#F4F1E6;--peri:#8FA3D9;--aqua:#A8D8EA;--line:rgba(216,181,109,.28);--line-soft:rgba(143,163,217,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;font-size:16px}
+a{color:var(--aqua);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+header.site{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:10px;padding:16px 0;flex-wrap:wrap}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.brand .star{color:var(--aqua)}
+nav.links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav.links a{color:var(--peri)}
+nav.links a:hover{color:var(--gold)}
+.crumb{font-size:13px;color:var(--peri);padding:18px 0 0}
+.crumb a{color:var(--peri)}
+.pagehead{padding:20px 0 8px;border-bottom:1px solid var(--line)}
+.pagehead h1{font-family:Cinzel,Georgia,serif;font-size:clamp(26px,4.4vw,38px);line-height:1.18;color:var(--ink)}
+.pagehead .sub{color:var(--peri);margin-top:10px;max-width:640px}
+.reviewed{font-size:12.5px;color:var(--peri);margin-top:10px}
+.chip-link{display:inline-block;margin-top:16px;font-size:14px;font-weight:600;color:var(--aqua);border:1px solid rgba(168,216,234,.5);border-radius:999px;padding:8px 16px;background:rgba(168,216,234,.08)}
+.chip-link:hover{background:rgba(168,216,234,.16);text-decoration:none}
+section{padding:28px 0 4px}
+h2.sec{font-family:Cinzel,Georgia,serif;font-size:22px;color:var(--gold);margin-bottom:4px}
+.sec-sub{color:var(--peri);font-size:14.5px;margin-bottom:14px}
+section p.body{font-size:15px;color:var(--peri);margin-top:10px}
+section p.body b{color:var(--ink)}
+footer.site{border-top:1px solid var(--line);margin-top:34px;padding:26px 0 40px;color:var(--peri);font-size:13.5px}
+footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}"""
+
+UTIL_NAV = """<header class="site"><div class="wrap"><div class="nav">
+<span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/how-we-check/">How We Check</a></nav>
+</div></div></header>"""
+
+UTIL_FOOTER = """<footer class="site"><div class="wrap">
+<p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
+</div></footer>"""
+
+
+def _util_schema(page_name, page_url):
+    site = {"@context": "https://schema.org", "@type": "WebSite",
+            "name": "Free Genshin Codes", "url": "https://freegenshincodes.com/"}
+    org = {"@context": "https://schema.org", "@type": "Organization",
+           "name": "Free Genshin Codes", "url": "https://freegenshincodes.com/"}
+    crumb = {"@context": "https://schema.org", "@type": "BreadcrumbList",
+             "itemListElement": [
+                 {"@type": "ListItem", "position": 1, "name": "Home",
+                  "item": "https://freegenshincodes.com/"},
+                 {"@type": "ListItem", "position": 2, "name": page_name,
+                  "item": page_url}]}
+    return "\n".join(
+        '<script type="application/ld+json">' + json.dumps(d, ensure_ascii=False)
+        + "</script>" for d in (crumb, site, org))
+
+
+ABOUT_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+""" + UTIL_HEAD + """<title>About Free Genshin Codes</title>
+<meta name="description" content="Free Genshin Codes is a fan-run list of verified Genshin Impact redeem codes, checked against multiple sources and updated as codes land and expire. No login, no accounts, no affiliation with HoYoverse.">
+<link rel="canonical" href="https://freegenshincodes.com/about/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="About Free Genshin Codes">
+<meta property="og:description" content="A fan-run list of verified Genshin Impact redeem codes. Nothing more, nothing less.">
+<meta property="og:url" content="https://freegenshincodes.com/about/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+{{SCHEMA}}
+<style>
+""" + UTIL_STYLE + """
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+@media(max-width:640px){.duo{grid-template-columns:1fr}}
+.box{border:1px solid var(--line-soft);border-radius:12px;padding:18px;background:var(--panel)}
+.box h3{font-family:Cinzel,Georgia,serif;font-size:17px;color:var(--gold)}
+.box ul{margin:10px 0 0 18px;color:var(--peri);font-size:14.5px}
+.box ul li{margin-top:6px}
+.box ul li b{color:var(--ink)}
+</style>
+</head>
+<body>
+""" + UTIL_NAV + """
+<main>
+<div class="wrap">
+<p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; About</p>
+
+<div class="pagehead">
+<h1>About Free Genshin Codes</h1>
+<p class="sub">A fan-run list of verified Genshin Impact redeem codes. Nothing more, nothing less.</p>
+<p class="reviewed">Last reviewed December 6, 2026.</p>
+<a class="chip-link" href="/">See all active Genshin Impact codes &rarr;</a>
+</div>
+
+<section>
+<p class="body">Free Genshin Codes keeps one list: the Genshin Impact redeem codes that are working right now. Every code on the list is checked against multiple independent sources before it is published, and the list is updated as codes land and expire — livestream codes within hours of the stream, the rest on a weekly re-check.</p>
+<p class="body">The site is run by a small team of fans. There are no accounts, no sign-ups, and no ads. The only thing the site asks of a reader is to redeem on HoYoverse&rsquo;s own official page.</p>
+<div class="duo">
+<div class="box"><h3>What this site does</h3><ul>
+<li><b>Lists active codes</b> with their rewards and expiry state.</li>
+<li><b>Checks every code</b> against at least two independent sources before publishing it.</li>
+<li><b>Flags codes when sources disagree</b>, and re-checks them on every rebuild.</li>
+<li><b>Moves expired codes off the active list</b> the same day they are caught.</li>
+</ul></div>
+<div class="box"><h3>What it never does</h3><ul>
+<li><b>Never asks for a login, password, or UID</b> — not on the site, not by email, not anywhere.</li>
+<li><b>Never sells, trades, or generates codes.</b></li>
+<li><b>Never claims a code is &ldquo;verified working in-game&rdquo;</b> — only that it exists and is listed active.</li>
+<li><b>Never pretends to be HoYoverse.</b></li>
+</ul></div>
+</div>
+<p class="body">Free Genshin Codes is <b>not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact</b>. Genshin Impact and all codes belong to HoYoverse.</p>
+<p class="body">How every code is checked, step by step: <a href="/how-we-check/">How We Check</a>. A code that stopped working, or a new one you spotted: <a href="/contact/">tell us</a>.</p>
+</section>
+</div>
+</main>
+""" + UTIL_FOOTER + """
+</body>
+</html>
+"""
+
+
+CONTACT_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+""" + UTIL_HEAD + """<title>Contact Free Genshin Codes</title>
+<meta name="description" content="Contact Free Genshin Codes: report a code that stopped working, a new code you spotted, or a correction. Email only — the site never asks for a password, login details, or UID.">
+<link rel="canonical" href="https://freegenshincodes.com/contact/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Contact Free Genshin Codes">
+<meta property="og:description" content="Email is the only way to reach us — there is no form, no account, and no chat.">
+<meta property="og:url" content="https://freegenshincodes.com/contact/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+{{SCHEMA}}
+<style>
+""" + UTIL_STYLE + """
+.card{border:1px solid var(--line-soft);border-radius:14px;padding:24px;background:var(--panel);margin-top:16px;text-align:center}
+.card .mailbtn{display:inline-block;margin-top:14px;font-size:16px;font-weight:700;color:#0D1226;background:var(--gold);border-radius:10px;padding:12px 24px}
+.card .mailbtn:hover{text-decoration:none;opacity:.92}
+.card p{color:var(--peri);font-size:14.5px;margin-top:10px}
+.report{margin-top:16px}
+.report li{color:var(--peri);font-size:15px;margin-top:8px;margin-left:18px}
+.report li b{color:var(--ink)}
+.warn{border:1px solid var(--gold);border-radius:14px;padding:20px;background:rgba(216,181,109,.07);margin-top:16px}
+.warn h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.warn p{margin-top:8px;font-size:15px;color:var(--peri)}
+.warn p b{color:var(--ink)}
+</style>
+</head>
+<body>
+""" + UTIL_NAV + """
+<main>
+<div class="wrap">
+<p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; Contact</p>
+
+<div class="pagehead">
+<h1>Contact</h1>
+<p class="sub">Email is the only way to reach us — there is no form, no account, and no chat.</p>
+<p class="reviewed">Last reviewed December 6, 2026.</p>
+<a class="chip-link" href="/">See all active Genshin Impact codes &rarr;</a>
+</div>
+
+<section>
+<div class="card">
+<h2 class="sec">Email us</h2>
+<a class="mailbtn" href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a>
+<p>We read every email. Corrections to the code list go live on the next rebuild.</p>
+</div>
+<h2 class="sec" style="margin-top:24px">What to report</h2>
+<ul class="report">
+<li><b>A code that stopped working</b> — tell us the code and what happened when you tried it.</li>
+<li><b>A new code you spotted</b> — tell us the code and where you saw it.</li>
+<li><b>A correction</b> — a wrong reward, a wrong date, or a broken link anywhere on the site.</li>
+</ul>
+<div class="warn">
+<h3>Never send your password, login details, or UID</h3>
+<p><b>We will never ask for them — not by email, not anywhere.</b> If someone claiming to be this site asks for them, it is not us.</p>
+</div>
+</section>
+</div>
+</main>
+""" + UTIL_FOOTER + """
+</body>
+</html>
+"""
+
+
+PRIVACY_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+""" + UTIL_HEAD + """<title>Privacy Policy — Free Genshin Codes</title>
+<meta name="description" content="Privacy policy for Free Genshin Codes: no analytics, no accounts, no cookies of its own, and no personal data collected. Static HTML hosted on GitHub Pages.">
+<link rel="canonical" href="https://freegenshincodes.com/privacy/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Privacy Policy — Free Genshin Codes">
+<meta property="og:description" content="Short version: this site collects nothing about you.">
+<meta property="og:url" content="https://freegenshincodes.com/privacy/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+{{SCHEMA}}
+<style>
+""" + UTIL_STYLE + """
+.policy{counter-reset:point;list-style:none;margin-top:14px}
+.policy li{counter-increment:point;padding:16px 0 16px 58px;position:relative;border-top:1px solid var(--line-soft)}
+.policy li:first-child{border-top:0}
+.policy li::before{content:counter(point);position:absolute;left:0;top:14px;width:36px;height:36px;border-radius:50%;background:rgba(216,181,109,.15);border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:Cinzel,Georgia,serif}
+.policy li b{display:block;font-size:16.5px;color:var(--ink)}
+.policy li span{display:block;color:var(--peri);font-size:14.5px;margin-top:4px}
+</style>
+</head>
+<body>
+""" + UTIL_NAV + """
+<main>
+<div class="wrap">
+<p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; Privacy</p>
+
+<div class="pagehead">
+<h1>Privacy policy</h1>
+<p class="sub">Short version: this site collects nothing about you.</p>
+<p class="reviewed">Last updated December 6, 2026.</p>
+<a class="chip-link" href="/">See all active Genshin Impact codes &rarr;</a>
+</div>
+
+<section>
+<ol class="policy">
+<li><b>No analytics, no advertising</b><span>This site runs no analytics and shows no ads. There are no tracking scripts on any page.</span></li>
+<li><b>No accounts, no cookies of its own</b><span>There is nothing to sign into, and the site sets no cookies and stores nothing in your browser.</span></li>
+<li><b>No personal data collected</b><span>There are no forms and no sign-ups, so the site collects no names, no email addresses, and no other personal data from its pages.</span></li>
+<li><b>Hosting</b><span>The site is static HTML hosted on GitHub Pages. GitHub may keep server logs of visits under its own privacy policy — that is GitHub&rsquo;s logging, not this site&rsquo;s.</span></li>
+<li><b>Fonts</b><span>The site&rsquo;s fonts load from Google Fonts. Google may see that request under its own privacy policy.</span></li>
+<li><b>Outbound links</b><span>The only place this site sends you to redeem a code is HoYoverse&rsquo;s official redemption page, which has its own privacy policy. Anything you enter there is between you and HoYoverse.</span></li>
+<li><b>Contact</b><span>If you email us, we use your address only to reply to you. We do not share it, sell it, or add it to any list.</span></li>
+</ol>
+</section>
+</div>
+</main>
+""" + UTIL_FOOTER + """
+</body>
+</html>
+"""
+
+
+def render_about():
+    html = ABOUT_TEMPLATE.replace(
+        "{{SCHEMA}}", _util_schema("About", "https://freegenshincodes.com/about/"))
+    return html
+
+
+def render_contact():
+    html = CONTACT_TEMPLATE.replace(
+        "{{SCHEMA}}", _util_schema("Contact", "https://freegenshincodes.com/contact/"))
+    return html
+
+
+def render_privacy():
+    html = PRIVACY_TEMPLATE.replace(
+        "{{SCHEMA}}", _util_schema("Privacy", "https://freegenshincodes.com/privacy/"))
+    return html
 
 
 if __name__ == "__main__":
