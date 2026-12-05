@@ -40,7 +40,12 @@ DOMAIN = "https://freegenshincodes.com"
 # the static rules text, no pre-filled value), so per outline §6.3 we fall
 # back to the plain link and never claim "auto-redeem".
 REDEEM_URL = "https://genshin.hoyoverse.com/en/gift"
-CONTACT_EMAIL = "checkersrallysmenu@gmail.com"
+# CONTACT_EMAIL is the PUBLIC address shown on every page. The mailbox does
+# not exist yet — at go-live, set up Cloudflare Email Routing (free) so
+# contact@freegenshincodes.com forwards to checkersrallysmenu@gmail.com,
+# once the domain is on Cloudflare. Do NOT set it up before the domain is
+# bought and on Cloudflare — there is nothing to route to yet.
+CONTACT_EMAIL = "contact@freegenshincodes.com"
 
 TRIO_CODES = ["THEWORLDSHELOVES", "CRYOARCHONAFS", "THEHEADMAID"]
 TRIO_EXPIRY = datetime(2026, 12, 7, 4, 0, 0, tzinfo=timezone.utc)
@@ -975,7 +980,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <footer class="site"><div class="wrap">
 <p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
-<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<p style="margin-top:8px">Contact: <a href="mailto:contact@freegenshincodes.com">contact@freegenshincodes.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
 </body>
@@ -1259,7 +1264,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <footer class="site"><div class="wrap">
 <p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
-<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<p style="margin-top:8px">Contact: <a href="mailto:contact@freegenshincodes.com">contact@freegenshincodes.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
 </body>
@@ -1613,7 +1618,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <footer class="site"><div class="wrap">
 <p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
-<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<p style="margin-top:8px">Contact: <a href="mailto:contact@freegenshincodes.com">contact@freegenshincodes.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
 </body>
@@ -1898,7 +1903,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <footer class="site"><div class="wrap">
 <p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
-<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<p style="margin-top:8px">Contact: <a href="mailto:contact@freegenshincodes.com">contact@freegenshincodes.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>
 </body>
@@ -1993,7 +1998,7 @@ UTIL_NAV = """<header class="site"><div class="wrap"><div class="nav">
 
 UTIL_FOOTER = """<footer class="site"><div class="wrap">
 <p>Free Genshin Codes is a fan-run site. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
-<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<p style="margin-top:8px">Contact: <a href="mailto:contact@freegenshincodes.com">contact@freegenshincodes.com</a></p>
 <div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
 </div></footer>"""
 
@@ -2127,7 +2132,7 @@ CONTACT_TEMPLATE = """<!DOCTYPE html>
 <section>
 <div class="card">
 <h2 class="sec">Email us</h2>
-<a class="mailbtn" href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a>
+<a class="mailbtn" href="mailto:contact@freegenshincodes.com">contact@freegenshincodes.com</a>
 <p>We read every email. Corrections to the code list go live on the next rebuild.</p>
 </div>
 <h2 class="sec" style="margin-top:24px">What to report</h2>
