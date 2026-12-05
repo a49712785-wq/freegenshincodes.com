@@ -1,0 +1,635 @@
+#!/usr/bin/env python3
+"""Build the freegenshincodes.com homepage (index.html) from data/codes.json.
+
+Fresh build script written for THIS site only — no code copied from
+matchmastergifts.com / coinmasterfreespinsdaily.com /
+traveltownfreeenergylink.com.
+
+Rules implemented (see research_notes/genshin-hub-outline-2026-12-06.md §6):
+- codes.json is the single source of truth.
+- PRUNE: any code whose expiry has passed by the effective build time
+  (--as-of, default: now, UTC) is dropped from the active list and moves
+  to the expired list. The prune runs on every rebuild.
+- Date-only expiries (e.g. "2026-12-30") are treated as end of that day
+  UTC, because no hour was ever published for them.
+- expiry_utc is present ONLY when a date/time was actually published.
+  Never invent a date to fill the field.
+- The 7.3 livestream trio renders as a live block with a countdown only
+  while it is still active at the effective build time; afterwards the
+  block becomes a slim "expired this morning" notice.
+
+Usage:
+    python3 scripts/build.py [--as-of 2026-12-07T04:00:00Z] [--out-dir .]
+The go-live build is run with --as-of 2026-12-07T04:00:00Z (Dec 7, 09:00
+PKT, the moment the trio dies), so the shipped page is the post-09:00-PKT
+Dec 7 state: 10 active codes, 370 Primogems.
+"""
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_PATH = os.path.join(REPO_ROOT, "data", "codes.json")
+
+DOMAIN = "https://freegenshincodes.com"
+# Redeem buttons: plain official gift page. The ?code= pre-fill was NOT
+# verifiable from a text fetch (Dec 6, 2026 — the fetched page shows only
+# the static rules text, no pre-filled value), so per outline §6.3 we fall
+# back to the plain link and never claim "auto-redeem".
+REDEEM_URL = "https://genshin.hoyoverse.com/en/gift"
+CONTACT_EMAIL = "checkersrallysmenu@gmail.com"
+
+TRIO_CODES = ["THEWORLDSHELOVES", "CRYOARCHONAFS", "THEHEADMAID"]
+TRIO_EXPIRY = datetime(2026, 12, 7, 4, 0, 0, tzinfo=timezone.utc)
+
+# ---------------------------------------------------------------------------
+# Page copy — verbatim from the hub outline §2 (do not reword).
+# ---------------------------------------------------------------------------
+HERO_SUB = (
+    "Every code that works right now, checked today. Copy a code, redeem it "
+    "on HoYoverse's official page, and your rewards arrive in your in-game mail."
+)
+LIST_INTRO_LIVE = (
+    "Thirteen codes are working right now. The three livestream codes at the "
+    "top expire at 04:00 UTC today — claim them first."
+)
+LIST_INTRO_POST = (
+    "Ten codes are working right now. The three livestream codes from "
+    "December 4 expired this morning — the next batch arrives with the "
+    "Version 7.4 stream in January."
+)
+HOWTO_INTRO = (
+    "Two ways to redeem: the official website, or in-game. iPhone and iPad "
+    "players must use the website — the in-game box does not appear on iOS."
+)
+TRUST_COPY = (
+    "No website can generate Primogems. If a page asks for your HoYoverse "
+    "password, your UID, or a verification code, close it — that is a scam. "
+    "This site never asks for your login, and every Redeem button on this "
+    "page goes to HoYoverse's own redemption page."
+)
+VERSION_STRIP = (
+    "Version 7.3 launches December 16, 2026. Two new five-star characters "
+    "arrive with it: Anastasya, the Tsaritsa, and Danica, her head maid — on "
+    "banners from December 16 to January 5. Nicole and Varka return in the "
+    "second half, January 6 to 26."
+)
+EXPIRED_TEASER = (
+    "The three Version 7.3 livestream codes ended December 7, 2026. "
+    "ARCHONSANSWERS ended November 28, 2026. The Version 7.2 livestream "
+    "codes ended October 26, 2026."
+)
+
+FAQ = [
+    (
+        "Are these Genshin Impact codes still working?",
+        "Yes — every code on this page was checked on December 7, 2026. Codes "
+        "that stop working move to the expired list the same day we catch "
+        "them. Livestream codes expire fastest, usually within three days of "
+        "the stream.",
+    ),
+    (
+        "How do I redeem a Genshin Impact code?",
+        "Two ways: on HoYoverse's official redemption page (log in, pick your "
+        "server, paste the code), or in-game through the Paimon menu → "
+        "Settings → Account → Redeem Code. Rewards arrive in your in-game "
+        "mail — claim them within 30 days. iPhone and iPad players must use "
+        "the website. Full steps: /how-to-redeem/",
+    ),
+    (
+        "What is the newest Genshin Impact code?",
+        "ANASTASYA, first seen on December 4, 2026. It gives 20,000 Mora, 2 "
+        "Hero's Wit and 2 Mystic Enhancement Ore — no Primogems. The three "
+        "Version 7.3 livestream codes expired on December 7, 2026.",
+    ),
+    (
+        "When do new Genshin Impact codes come out?",
+        "Three codes arrive with each version's Special Program livestream, "
+        "roughly every six weeks. The next stream is expected around January "
+        "15, 2027, for Version 7.4 — HoYoverse has not announced it yet. A "
+        "few extra codes appear between streams from creators and events.",
+    ),
+    (
+        "Why is my Genshin code not working?",
+        "The usual reasons: the code expired, it was already used on this "
+        "account (each code works once), the wrong server is selected, or the "
+        "account is too new. Copy the code exactly as shown, with no extra "
+        "spaces. Full checklist: /how-to-redeem/",
+    ),
+    (
+        "Do I need Adventure Rank 10 to redeem codes?",
+        "Most trackers say yes, and that is the practical rule. HoYoverse's "
+        "own redemption page does not state an Adventure Rank — it only asks "
+        "for a created character and a linked account. If you are below Rank "
+        "10 and a code fails, that is the most likely reason.",
+    ),
+    (
+        "Can I get free Primogems without codes?",
+        "Yes. Daily commissions, events, the Spiral Abyss, achievements and "
+        "exploration all pay Primogems every version. Codes are a small bonus "
+        "on top. The full list of ways to earn them: /free-primogems/",
+    ),
+    (
+        "Is this site affiliated with HoYoverse?",
+        "No. This is a fan-run tracker. It is not affiliated with, endorsed "
+        "by, or connected to HoYoverse or Genshin Impact. Every Redeem button "
+        "goes to HoYoverse's own redemption page, and this site never asks "
+        "for your login, UID or password.",
+    ),
+]
+
+MONTHS = [
+    "January", "February", "March", "April", "May", "June", "July",
+    "August", "September", "October", "November", "December",
+]
+MONTHS_SHORT = [
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
+    "Aug", "Sep", "Oct", "Nov", "Dec",
+]
+
+
+def parse_expiry(entry):
+    """Return the expiry as an aware UTC datetime, or None if unpublished.
+
+    Date-only values (e.g. "2026-12-30") mean end of that day UTC.
+    """
+    raw = entry.get("expiry_utc")
+    if not raw:
+        return None
+    if len(raw) == 10:  # date only
+        y, m, d = (int(x) for x in raw.split("-"))
+        return datetime(y, m, d, 23, 59, 59, tzinfo=timezone.utc)
+    return datetime.fromisoformat(raw.replace("Z", "+00:00"))
+
+
+def parse_as_of(value):
+    if value is None:
+        return datetime.now(timezone.utc)
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+
+
+def fmt_date_long(dt):
+    return f"{MONTHS[dt.month - 1]} {dt.day}, {dt.year}"
+
+
+def fmt_date_short(dt):
+    return f"{MONTHS_SHORT[dt.month - 1]} {dt.day}, {dt.year}"
+
+
+def added_label(entry):
+    raw = entry.get("added_date", "")
+    if raw == "long-running":
+        return "Long-running"
+    if len(raw) == 10:
+        y, m, d = (int(x) for x in raw.split("-"))
+        return f"Added {MONTHS_SHORT[m - 1]} {d}"
+    return raw
+
+
+def expiry_chip(entry):
+    """3-state expiry chip text (outline §2.9)."""
+    state = entry.get("expiry_state")
+    exp = parse_expiry(entry)
+    if state == "official" and exp is not None:
+        return f"Expires {fmt_date_long(exp)}, 04:00 UTC — official deadline"
+    if state == "creator-stated" and exp is not None:
+        if entry.get("expiry_precision") == "date":
+            return f"Expires {fmt_date_long(exp)}"
+        return f"Expires {fmt_date_long(exp)}, {exp.strftime('%H:%M')} UTC"
+    return "No expiry published"
+
+
+def load_data():
+    with open(DATA_PATH, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def classify(codes, as_of):
+    """Split into (active, expired) by clock. Prune runs on every build."""
+    active, expired = [], []
+    for entry in codes:
+        exp = parse_expiry(entry)
+        if entry.get("status") == "expired" or (exp is not None and exp <= as_of):
+            expired.append(entry)
+        else:
+            active.append(entry)
+    return active, expired
+
+# ---------------------------------------------------------------------------
+# HTML template — Direction A "Starry Night". Tokens {{LIKE_THIS}} are
+# replaced by render(). No template code from the other 3 sites was reused.
+# ---------------------------------------------------------------------------
+TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<meta name="description" content="{{META_DESC}}">
+<link rel="canonical" href="https://freegenshincodes.com/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Genshin Impact Redeem Codes — All Active Codes">
+<meta property="og:description" content="{{META_DESC}}">
+<meta property="og:url" content="https://freegenshincodes.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">{{FAQ_JSON}}</script>
+<script type="application/ld+json">{{ITEMLIST_JSON}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<style>
+:root{--bg:#0D1226;--panel:#141B3D;--gold:#D8B56D;--ink:#F4F1E6;--peri:#8FA3D9;--aqua:#A8D8EA;--line:rgba(216,181,109,.28);--line-soft:rgba(143,163,217,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;font-size:16px}
+a{color:var(--aqua);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px}
+header.site{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:10px;padding:16px 0;flex-wrap:wrap}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.brand .star{color:var(--aqua)}
+nav.links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav.links a{color:var(--peri)}
+nav.links a:hover{color:var(--gold)}
+.hero{position:relative;text-align:center;padding:52px 18px 10px;overflow:hidden;
+background-image:radial-gradient(1.5px 1.5px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 32% 68%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 52% 12%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 68% 38%,#fff 50%,transparent 51%),radial-gradient(2px 2px at 84% 62%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 92% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 6% 78%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 44% 88%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 76% 88%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 24% 42%,#fff 50%,transparent 51%);
+background-color:#0B0F20}
+.hero .bigstar{font-size:44px;color:var(--gold);line-height:1;text-shadow:0 0 26px rgba(216,181,109,.65)}
+.hero h1{font-family:Cinzel,Georgia,serif;font-size:clamp(28px,4.6vw,44px);line-height:1.15;margin:12px 0 14px}
+.pill{display:inline-block;font-size:13px;font-weight:600;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:5px 14px;background:rgba(216,181,109,.1)}
+.hero .sub{max-width:640px;margin:14px auto 0;color:var(--peri);font-size:16px}
+.totals{margin-top:12px;font-size:17px;font-weight:600;color:var(--ink)}
+.totals b{color:var(--gold)}
+section{padding:26px 0 6px}
+h2.sec{font-family:Cinzel,Georgia,serif;font-size:22px;color:var(--gold);margin-bottom:4px}
+.sec-sub{color:var(--peri);font-size:14px;margin-bottom:14px}
+.trio{border:1px solid var(--gold);border-radius:14px;padding:18px;background:linear-gradient(180deg,rgba(216,181,109,.09),rgba(20,27,61,.6))}
+.trio h2{font-family:Cinzel,Georgia,serif;font-size:19px;color:var(--gold)}
+.trio .exp{display:inline-block;margin:8px 0 4px;font-size:13px;font-weight:600;color:var(--aqua);border:1px solid rgba(168,216,234,.5);border-radius:999px;padding:4px 12px;background:rgba(168,216,234,.08)}
+.trio .count{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:15px;color:var(--ink);margin:6px 0 2px}
+.trio .note{color:var(--peri);font-size:14px}
+.trio-rows{display:grid;gap:10px;margin-top:12px}
+.notice{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel)}
+.notice h2{font-family:Cinzel,Georgia,serif;font-size:19px;color:var(--gold)}
+.notice p{color:var(--peri);font-size:14px;margin-top:6px}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:16px}
+.card code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:17px;font-weight:600;color:var(--gold);letter-spacing:.02em;word-break:break-all}
+.card .rewards{margin:8px 0 4px;font-size:14px;color:var(--ink)}
+.card .meta{font-size:12.5px;color:var(--peri)}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;margin-top:10px;border:1px solid rgba(168,216,234,.5);color:var(--aqua);background:rgba(168,216,234,.08)}
+.chip.warn{border-color:rgba(216,181,109,.6);color:var(--gold);background:rgba(216,181,109,.1)}
+.card .flag{font-size:13px;color:var(--gold);margin-top:8px}
+.card .actions{display:flex;gap:8px;margin-top:14px}
+.btn{font-family:Inter,system-ui,sans-serif;font-size:13.5px;font-weight:700;padding:9px 16px;border-radius:9px;border:0;cursor:pointer}
+.btn-copy{background:var(--gold);color:#0D1226}
+.btn-copy:hover{filter:brightness(1.08)}
+.btn-redeem{background:transparent;color:var(--aqua);border:1px solid var(--aqua)}
+.btn-redeem:hover{background:rgba(168,216,234,.1)}
+.steps{counter-reset:step;list-style:none;margin-top:10px}
+.steps li{counter-increment:step;padding:10px 0 10px 44px;position:relative;border-top:1px solid var(--line-soft)}
+.steps li::before{content:counter(step);position:absolute;left:0;top:10px;width:28px;height:28px;border-radius:50%;background:rgba(216,181,109,.15);border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.trust{border:1px solid var(--gold);border-radius:14px;padding:18px;background:rgba(216,181,109,.07)}
+.trust h2{font-family:Cinzel,Georgia,serif;font-size:19px;color:var(--gold)}
+.trust p{margin-top:8px;font-size:15px}
+.strip{border-left:3px solid var(--gold);padding:4px 0 4px 16px}
+.strip h2{font-family:Cinzel,Georgia,serif;font-size:19px;color:var(--gold)}
+.strip p{margin-top:6px;color:var(--peri);font-size:14.5px}
+.faq-item{border-top:1px solid var(--line-soft);padding:16px 0}
+.faq-item h3{font-size:16.5px;margin-bottom:6px}
+.faq-item p{color:var(--peri);font-size:14.5px}
+footer.site{border-top:1px solid var(--line);margin-top:34px;padding:26px 0 40px;color:var(--peri);font-size:13.5px}
+footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<!-- Built {{BUILD_AS_OF}} · state: {{BUILD_STATE}} · {{TOTAL_CODES}} active codes · {{TOTAL_PRIMOGEMS}} Primogems -->
+<header class="site"><div class="wrap"><div class="nav">
+<span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+</div></div></header>
+
+<main>
+<div class="hero">
+<div class="bigstar">&#10022;</div>
+<h1>Genshin Impact Redeem Codes</h1>
+<span class="pill">&#10003; Checked {{CHECKED_PILL}}</span>
+<p class="sub">{{HERO_SUB}}</p>
+<p class="totals"><b>{{TOTAL_CODES}} active codes</b> &middot; <b>{{TOTAL_PRIMOGEMS}} Primogems</b> right now</p>
+</div>
+
+<div class="wrap">
+<section>{{LIVESTREAM_BLOCK}}</section>
+
+<section>
+<h2 class="sec">Active codes</h2>
+<p class="sec-sub">{{LIST_INTRO}}</p>
+<h2 class="sec" style="font-size:17px;margin-top:18px">Primogem codes</h2>
+<div class="cards">{{PRIMOGEM_CARDS}}</div>
+<h2 class="sec" style="font-size:17px;margin-top:22px">Mora &amp; materials codes</h2>
+<div class="cards">{{MORA_CARDS}}</div>
+</section>
+
+<section>
+<h2 class="sec">How to redeem a code</h2>
+<p class="sec-sub">{{HOWTO_INTRO}}</p>
+<ol class="steps">
+<li>Open HoYoverse's official redemption page and log in.</li>
+<li>Pick the server your character is on.</li>
+<li>Paste the code and confirm. Your rewards arrive in your in-game mail — claim them within 30 days.</li>
+</ol>
+<p style="margin-top:12px;font-size:14.5px;color:var(--peri)">In-game: Paimon menu &rarr; Settings &rarr; Account &rarr; Redeem Code &rarr; Exchange.</p>
+<p style="margin-top:10px"><a href="/how-to-redeem/">Full steps, screenshots and what to do when a code does not work &rarr;</a></p>
+</section>
+
+<section>
+<div class="trust">
+<h2>A quick warning</h2>
+<p>{{TRUST_COPY}}</p>
+</div>
+</section>
+
+<section>
+<div class="strip">
+<h2>Version 7.3 &mdash; &ldquo;The World She Loves&rdquo;</h2>
+<p>{{VERSION_STRIP}} <a href="/version-7-3/">Full version guide &rarr;</a></p>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Questions, answered</h2>
+{{FAQ_HTML}}
+</section>
+
+<section>
+<h2 class="sec">Recently expired</h2>
+<p class="sec-sub">{{EXPIRED_TEASER}} <a href="/expired-codes/">Full archive, with dates &rarr;</a></p>
+</section>
+</div>
+</main>
+
+<footer class="site"><div class="wrap">
+<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p style="margin-top:8px">Contact: <a href="mailto:{{CONTACT_EMAIL}}">{{CONTACT_EMAIL}}</a></p>
+<div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
+</div></footer>
+
+<script>
+(function(){
+  function copyText(text, btn){
+    function done(){ var old=btn.textContent; btn.textContent="Copied"; setTimeout(function(){ btn.textContent=old; }, 2000); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+    } else { fallback(); }
+    function fallback(){
+      var ta=document.createElement("textarea");
+      ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+      document.body.appendChild(ta); ta.select();
+      try{ document.execCommand("copy"); done(); }catch(e){}
+      document.body.removeChild(ta);
+    }
+  }
+  document.querySelectorAll(".btn-copy").forEach(function(btn){
+    btn.addEventListener("click", function(){ copyText(btn.getAttribute("data-code"), btn); });
+  });
+  var cd=document.getElementById("trio-countdown");
+  if(cd){
+    var target=new Date("2026-12-07T04:00:00Z").getTime();
+    function tick(){
+      var diff=target-Date.now();
+      if(diff<=0){ cd.textContent="Expired — these codes ended at 04:00 UTC, Dec 7, 2026."; return; }
+      var h=Math.floor(diff/3600000), m=Math.floor(diff%3600000/60000), s=Math.floor(diff%60000/1000);
+      cd.textContent="Expires in "+h+"h "+m+"m "+s+"s — Dec 7, 04:00 UTC";
+    }
+    tick(); setInterval(tick, 1000);
+  }
+})();
+</script>
+</body>
+</html>
+"""
+
+# ---------------------------------------------------------------------------
+# Rendering
+# ---------------------------------------------------------------------------
+def card_html(entry):
+    chip = expiry_chip(entry)
+    chip_class = "chip" if entry.get("expiry_state") != "not-published" else "chip warn"
+    flag = ""
+    if entry.get("disputed") and entry.get("dispute_note"):
+        flag = f'<p class="flag">{entry["dispute_note"]}</p>'
+    elif entry.get("note"):
+        flag = f'<p class="flag">{entry["note"]}</p>'
+    return (
+        f'<article class="card">'
+        f'<code>{entry["code"]}</code>'
+        f'<p class="rewards">{entry["rewards_text"]}</p>'
+        f'<p class="meta">{added_label(entry)}</p>'
+        f'<span class="{chip_class}">{chip}</span>'
+        f"{flag}"
+        f'<div class="actions">'
+        f'<button class="btn btn-copy" data-code="{entry["code"]}" type="button">Copy</button>'
+        f'<a class="btn btn-redeem" href="{REDEEM_URL}" target="_blank" rel="noopener">Redeem &rarr;</a>'
+        f"</div></article>"
+    )
+
+
+def livestream_block(trio_active, trio_entries):
+    if trio_active:
+        rows = "".join(
+            f'<div class="trio-rows"><div class="card" style="background:rgba(13,18,38,.7)">'
+            f'<code>{e["code"]}</code>'
+            f'<p class="rewards">{e["rewards_text"]}</p>'
+            f'<div class="actions"><button class="btn btn-copy" data-code="{e["code"]}" type="button">Copy</button>'
+            f'<a class="btn btn-redeem" href="{REDEEM_URL}" target="_blank" rel="noopener">Redeem &rarr;</a></div>'
+            f"</div></div>"
+            for e in trio_entries
+        )
+        return (
+            '<div class="trio">'
+            "<h2>&#10022; Version 7.3 Livestream Codes</h2>"
+            '<span class="exp">Expires Dec 7, 2026, 04:00 UTC — official deadline</span>'
+            '<p class="count" id="trio-countdown">Expires in … — Dec 7, 04:00 UTC</p>'
+            f"{rows}"
+            '<p class="note" style="margin-top:10px"><a href="/livestream-codes/">All livestream codes and the next stream &rarr;</a></p>'
+            "</div>"
+        )
+    return (
+        '<div class="notice">'
+        "<h2>&#10022; Version 7.3 Livestream Codes</h2>"
+        "<p>The three Version 7.3 livestream codes expired this morning — "
+        "December 7, 2026, at 04:00 UTC. The next Special Program is expected "
+        "around January 15, 2027, for Version 7.4 — HoYoverse has not "
+        "announced it yet. "
+        '<a href="/livestream-codes/">All livestream codes and the next stream &rarr;</a></p>'
+        "</div>"
+    )
+
+
+def faq_html():
+    import html as _html
+    parts = []
+    for q, a in FAQ:
+        parts.append(
+            f'<div class="faq-item"><h3>{_html.escape(q)}</h3>'
+            f"<p>{_html.escape(a)}</p></div>"
+        )
+    return "".join(parts)
+
+
+def faq_json_ld():
+    data = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            }
+            for q, a in FAQ
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def itemlist_json_ld(active_ordered):
+    items = []
+    for i, entry in enumerate(active_ordered, start=1):
+        items.append(
+            {
+                "@type": "ListItem",
+                "position": i,
+                "name": entry["code"],
+                "description": f"{entry['rewards_text']}. {expiry_chip(entry)}.",
+            }
+        )
+    data = {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        "name": "Active Genshin Impact redeem codes",
+        "itemListElement": items,
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def render(as_of):
+    data = load_data()
+    active, expired = classify(data["codes"], as_of)
+    primo = [c for c in active if c["rewards"]["primogems"] > 0]
+    mora = [c for c in active if c["rewards"]["primogems"] == 0]
+    total_primo = sum(c["rewards"]["primogems"] for c in active)
+    trio_entries = [c for c in active if c["code"] in TRIO_CODES]
+    trio_active = len(trio_entries) == 3
+
+    checked_short = fmt_date_short(as_of)
+    checked_long = fmt_date_long(as_of)
+    title = "Genshin Impact Redeem Codes — All Active Codes & How to Redeem"
+    meta_desc = (
+        f"{len(active)} active Genshin Impact redeem codes — {total_primo} free "
+        f"Primogems right now. Copy a code, redeem it on HoYoverse's official "
+        f"page, and claim your rewards in-game. Checked {checked_long}."
+    )
+    state = (
+        "pre-09:00-PKT Dec 7 (trio live)"
+        if trio_active
+        else "post-09:00-PKT Dec 7 (trio expired)"
+    )
+    list_intro = LIST_INTRO_LIVE if trio_active else LIST_INTRO_POST
+    totals_line = f"{len(active)} active codes · {total_primo} Primogems right now"
+
+    html = TEMPLATE
+    for token, value in {
+        "{{TITLE}}": title,
+        "{{META_DESC}}": meta_desc,
+        "{{CHECKED_PILL}}": f"Checked {checked_short}",
+        "{{CHECKED_LONG}}": checked_long,
+        "{{TOTAL_CODES}}": str(len(active)),
+        "{{TOTAL_PRIMOGEMS}}": str(total_primo),
+        "{{TOTALS_LINE}}": totals_line,
+        "{{HERO_SUB}}": HERO_SUB,
+        "{{LIST_INTRO}}": list_intro,
+        "{{LIVESTREAM_BLOCK}}": livestream_block(trio_active, trio_entries),
+        "{{PRIMOGEM_CARDS}}": "".join(card_html(c) for c in primo),
+        "{{MORA_CARDS}}": "".join(card_html(c) for c in mora),
+        "{{HOWTO_INTRO}}": HOWTO_INTRO,
+        "{{TRUST_COPY}}": TRUST_COPY,
+        "{{VERSION_STRIP}}": VERSION_STRIP,
+        "{{EXPIRED_TEASER}}": EXPIRED_TEASER,
+        "{{FAQ_HTML}}": faq_html(),
+        "{{FAQ_JSON}}": faq_json_ld(),
+        "{{ITEMLIST_JSON}}": itemlist_json_ld(primo + mora),
+        "{{CONTACT_EMAIL}}": CONTACT_EMAIL,
+        "{{BUILD_AS_OF}}": as_of.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "{{BUILD_STATE}}": state,
+    }.items():
+        html = html.replace(token, value)
+    return html, {
+        "as_of": as_of,
+        "state": state,
+        "active": active,
+        "expired": expired,
+        "primo": primo,
+        "mora": mora,
+        "total_primogems": total_primo,
+        "trio_active": trio_active,
+    }
+
+
+def write_sitemap(out_dir, as_of):
+    lastmod = as_of.strftime("%Y-%m-%d")
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"  <url><loc>{DOMAIN}/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>daily</changefreq><priority>1.0</priority></url>\n"
+        "</urlset>\n"
+    )
+    with open(os.path.join(out_dir, "sitemap.xml"), "w", encoding="utf-8") as f:
+        f.write(xml)
+
+
+def write_robots(out_dir):
+    with open(os.path.join(out_dir, "robots.txt"), "w", encoding="utf-8") as f:
+        f.write(f"User-agent: *\nAllow: /\n\nSitemap: {DOMAIN}/sitemap.xml\n")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Build freegenshincodes.com homepage")
+    parser.add_argument("--as-of", default=None,
+                        help="Effective build time, ISO UTC (default: now). "
+                             "Go-live build: 2026-12-07T04:00:00Z")
+    parser.add_argument("--out-dir", default=REPO_ROOT)
+    args = parser.parse_args()
+
+    as_of = parse_as_of(args.as_of)
+    html, info = render(as_of)
+    out_path = os.path.join(args.out_dir, "index.html")
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(html)
+    write_sitemap(args.out_dir, as_of)
+    write_robots(args.out_dir)
+
+    pruned_now = [
+        c["code"] for c in info["expired"]
+        if c.get("status") == "active" and parse_expiry(c) is not None
+        and parse_expiry(c) <= as_of
+    ]
+    print(f"as-of (UTC): {as_of.strftime('%Y-%m-%dT%H:%M:%SZ')}")
+    print(f"state: {info['state']}")
+    print(f"active codes: {len(info['active'])} "
+          f"({len(info['primo'])} Primogem + {len(info['mora'])} Mora/materials)")
+    print(f"total Primogems: {info['total_primogems']}")
+    print(f"pruned by clock at this build: {pruned_now or 'none'}")
+    print(f"expired in archive: {[c['code'] for c in info['expired']]}")
+    print(f"wrote: {out_path}")
+
+
+if __name__ == "__main__":
+    main()
