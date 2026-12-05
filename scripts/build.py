@@ -595,6 +595,8 @@ def write_sitemap(out_dir, as_of):
         "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
         f"  <url><loc>{DOMAIN}/free-primogems/</loc><lastmod>{lastmod}</lastmod>"
         "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
+        f"  <url><loc>{DOMAIN}/how-we-check/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
         "</urlset>\n"
     )
     with open(os.path.join(out_dir, "sitemap.xml"), "w", encoding="utf-8") as f:
@@ -662,6 +664,15 @@ def main():
         f.write(primo_html)
     print(f"wrote: {primo_path}")
     print(f"free-primogems FAQ questions: {primo_info['faq_count']}")
+
+    check_html, check_info = render_check()
+    check_dir = os.path.join(args.out_dir, "how-we-check")
+    os.makedirs(check_dir, exist_ok=True)
+    check_path = os.path.join(check_dir, "index.html")
+    with open(check_path, "w", encoding="utf-8") as f:
+        f.write(check_html)
+    print(f"wrote: {check_path}")
+    print(f"how-we-check FAQ questions: {check_info['faq_count']}")
 
 
 # ---------------------------------------------------------------------------
@@ -1628,6 +1639,291 @@ def render_primogems():
     html = html.replace("{{FAQ_HTML}}", primogems_faq_html())
     html = html.replace("{{FAQ_JSON}}", primogems_faq_json_ld())
     return html, {"faq_count": len(PRIMOGEMS_FAQ)}
+
+
+# ---------------------------------------------------------------------------
+# /how-we-check/ — fifth page. PROCESS / METHODOLOGY shape: a numbered
+# pipeline + rules list, not a guide and not a code list. A DIFFERENT shape
+# from the hub's card list, the how-to's steps, the livestream dossier, and
+# the free-primogems ledger — same Direction A tokens.
+#
+# Notes:
+# - No code list on this page. Exactly two code strings appear, the two
+#   disputed examples the outline requires (PJ2KEBRAYSRM, GENSHINGIFT);
+#   no other code string, no Redeem buttons, no expiry chips.
+# - /expired-codes/ does NOT exist (owner deferred it Dec 6 — no volume
+#   in his keyword list), so this page never links to it — not even in
+#   the nav. Expired livestream codes are pointed at /livestream-codes/
+#   (which carries the expired 7.3 and 7.2 trios with dates) and the
+#   hub's expired teaser. The nav on this page also omits /version-7-3/,
+#   which is likewise deferred and would be a dead link.
+# - "tracker"/"corroborated" never appear in public copy; sources are
+#   described generically as independent code lists / creator
+#   descriptions. "Verified" means: same exact code on at least two
+#   independent sources + liveness on the official host where possible.
+# - No official active-code list exists — HoYoverse publishes codes
+#   through streams, recaps and creator content, not as a maintained
+#   list. That is why the check starts at the stream.
+# ---------------------------------------------------------------------------
+CHECK_FAQ = [
+    (
+        "How do you check a code?",
+        "Every code goes through the same five-step check: it is read from "
+        "the livestream or a creator description, confirmed against the "
+        "official recap where one exists, and listed only when the same "
+        "exact code appears on at least two independent sources. A code "
+        "whose deadline has passed, or that a second major source marks "
+        "expired, leaves the active list the same day it is caught.",
+    ),
+    (
+        "What does \"verified\" mean on this site?",
+        "\"Verified\" means the code exists, the same exact string appears "
+        "on at least two independent sources, and nothing credible says it "
+        "has expired. It does not mean \"verified working in-game\" — this "
+        "site does not play the game. The only sure test is redeeming the "
+        "code yourself on HoYoverse's official redemption page.",
+    ),
+    (
+        "Why is a code marked disputed?",
+        "Because independent sources disagree about it — most list it as "
+        "working and one lists it as expired — or because it works only "
+        "sometimes. A disputed code is shown with a flag that says exactly "
+        "what the disagreement is, and it is re-checked on every rebuild "
+        "until the disagreement is resolved.",
+    ),
+    (
+        "How often is the code list updated?",
+        "New livestream codes go live within hours of the stream. The whole "
+        "live list is re-verified every week, and every rebuild prunes "
+        "codes whose deadline has passed. Between streams the list is "
+        "mostly quiet — a few extra codes appear from creators and events.",
+    ),
+    (
+        "Why do livestream codes expire so fast?",
+        "HoYoverse sets a short deadline on stream codes — about 64 hours "
+        "after the broadcast. The Version 7.3 trio, streamed on December 4, "
+        "ended December 7, 2026, at 04:00 UTC. Regular codes last longer, "
+        "from weeks to months, and some have no published expiry at all.",
+    ),
+]
+
+CHECK_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How We Check Genshin Impact Codes</title>
+<meta name="description" content="How every Genshin Impact code on this site is checked: the five-step pipeline, the two-source rule, the three states a code can be in, and what 'verified' does — and does not — mean.">
+<link rel="canonical" href="https://freegenshincodes.com/how-we-check/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How We Check Genshin Impact Codes">
+<meta property="og:description" content="The whole checking process, out in the open: five steps, three states, and what 'verified' really means.">
+<meta property="og:url" content="https://freegenshincodes.com/how-we-check/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">{{FAQ_JSON}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://freegenshincodes.com/"},{"@type":"ListItem","position":2,"name":"How We Check","item":"https://freegenshincodes.com/how-we-check/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<style>
+:root{--bg:#0D1226;--panel:#141B3D;--gold:#D8B56D;--ink:#F4F1E6;--peri:#8FA3D9;--aqua:#A8D8EA;--line:rgba(216,181,109,.28);--line-soft:rgba(143,163,217,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;font-size:16px}
+a{color:var(--aqua);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+header.site{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:10px;padding:16px 0;flex-wrap:wrap}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.brand .star{color:var(--aqua)}
+nav.links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav.links a{color:var(--peri)}
+nav.links a:hover{color:var(--gold)}
+.crumb{font-size:13px;color:var(--peri);padding:18px 0 0}
+.crumb a{color:var(--peri)}
+.pagehead{padding:20px 0 8px;border-bottom:1px solid var(--line)}
+.pagehead h1{font-family:Cinzel,Georgia,serif;font-size:clamp(26px,4.4vw,38px);line-height:1.18;color:var(--ink)}
+.pagehead .sub{color:var(--peri);margin-top:10px;max-width:640px}
+.reviewed{font-size:12.5px;color:var(--peri);margin-top:10px}
+.chip-link{display:inline-block;margin-top:16px;font-size:14px;font-weight:600;color:var(--aqua);border:1px solid rgba(168,216,234,.5);border-radius:999px;padding:8px 16px;background:rgba(168,216,234,.08)}
+.chip-link:hover{background:rgba(168,216,234,.16);text-decoration:none}
+section{padding:28px 0 4px}
+h2.sec{font-family:Cinzel,Georgia,serif;font-size:22px;color:var(--gold);margin-bottom:4px}
+.sec-sub{color:var(--peri);font-size:14.5px;margin-bottom:14px}
+section p.body{font-size:15px;color:var(--peri);margin-top:10px}
+section p.body b{color:var(--ink)}
+.pipe{counter-reset:step;list-style:none;margin-top:14px}
+.pipe li{counter-increment:step;padding:16px 0 16px 58px;position:relative;border-top:1px solid var(--line-soft)}
+.pipe li:first-child{border-top:0}
+.pipe li::before{content:counter(step);position:absolute;left:0;top:14px;width:36px;height:36px;border-radius:50%;background:rgba(216,181,109,.15);border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;font-family:Cinzel,Georgia,serif}
+.pipe li::after{content:"";position:absolute;left:17px;top:54px;bottom:0;width:1px;background:var(--line-soft)}
+.pipe li:last-child::after{display:none}
+.pipe li b{display:block;font-size:16.5px;color:var(--ink)}
+.pipe li span{display:block;color:var(--peri);font-size:14.5px;margin-top:4px}
+.states{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+@media(max-width:640px){.states{grid-template-columns:1fr}}
+.state{border:1px solid var(--line-soft);border-radius:12px;padding:16px;background:var(--panel)}
+.state .tag{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:4px 10px;margin-bottom:10px}
+.state .tag.live{color:var(--aqua);border:1px solid rgba(168,216,234,.6);background:rgba(168,216,234,.08)}
+.state .tag.flag{color:var(--gold);border:1px solid rgba(216,181,109,.6);background:rgba(216,181,109,.08)}
+.state .tag.gone{color:var(--peri);border:1px solid var(--line-soft);background:rgba(143,163,217,.08)}
+.state h3{font-family:Cinzel,Georgia,serif;font-size:17px;color:var(--ink)}
+.state p{color:var(--peri);font-size:14px;margin-top:6px}
+.example{border:1px solid var(--line-soft);border-radius:12px;padding:16px;background:var(--panel);margin-top:12px}
+.example .code{font-family:"JetBrains Mono",ui-monospace,monospace;font-weight:600;font-size:15px;color:var(--gold)}
+.example p{color:var(--peri);font-size:14.5px;margin-top:6px}
+.rule{border-left:3px solid var(--gold);padding:2px 0 2px 16px;margin-top:16px}
+.rule p{font-size:15px;color:var(--peri)}
+.rule p b{color:var(--ink)}
+.cadence{margin-top:14px}
+.cadence .row{display:flex;gap:14px;padding:12px 0;border-top:1px solid var(--line-soft);font-size:15px}
+.cadence .row:first-child{border-top:0}
+.cadence .when{flex:none;width:150px;font-weight:700;color:var(--gold);font-size:14px}
+.cadence .what{color:var(--peri)}
+.cadence .what b{color:var(--ink)}
+@media(max-width:640px){.cadence .row{flex-direction:column;gap:2px}.cadence .when{width:auto}}
+.warn{border:1px solid var(--gold);border-radius:14px;padding:20px;background:rgba(216,181,109,.07);margin-top:14px}
+.warn h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.warn p{margin-top:8px;font-size:15px;color:var(--peri)}
+.warn p b{color:var(--ink)}
+.faq-item{border-top:1px solid var(--line-soft);padding:16px 0}
+.faq-item h3{font-size:16.5px;margin-bottom:6px}
+.faq-item p{color:var(--peri);font-size:14.5px}
+footer.site{border-top:1px solid var(--line);margin-top:34px;padding:26px 0 40px;color:var(--peri);font-size:13.5px}
+footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><div class="nav">
+<span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/how-we-check/">How We Check</a></nav>
+</div></div></header>
+
+<main>
+<div class="wrap">
+<p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; How We Check</p>
+
+<div class="pagehead">
+<h1>How we check every code</h1>
+<p class="sub">There is no official list of active Genshin Impact codes — HoYoverse publishes codes through streams, recaps and creator content, not as a maintained list. So every code on this site earns its place through the same check, every time. Here is the whole process, nothing hidden.</p>
+<p class="reviewed">Last reviewed December 6, 2026.</p>
+<a class="chip-link" href="/">See the codes that passed the check &rarr;</a>
+</div>
+
+<section>
+<h2 class="sec">The pipeline — five steps, every code</h2>
+<p class="sec-sub">A code is listed only after it clears all five steps. One source, however big, is never enough.</p>
+<ol class="pipe">
+<li><b>It starts at the stream</b><span>Three codes drop with each version&rsquo;s Special Program livestream, roughly every six weeks. The stream is the first source — the codes are read from the broadcast itself, not from a repost.</span></li>
+<li><b>The official recap confirms it</b><span>HoYoverse&rsquo;s own recap confirms the codes and the deadline. Livestream codes die fast — about 64 hours after the stream. The Version 7.3 trio, streamed on December 4, ended December 7, 2026, at 04:00 UTC.</span></li>
+<li><b>Between streams, creator descriptions</b><span>Extra codes surface between streams in creator video descriptions and event announcements. Each one is checked before it is listed — a single mention is never enough.</span></li>
+<li><b>The two-source rule</b><span>A code is listed only when the same exact code appears on at least two independent sources, and where possible it is checked live on the official redemption page. If two sources cannot be found, the code is held — it is not published on a guess.</span></li>
+<li><b>The list is pruned on every rebuild</b><span>Every rebuild re-checks the whole list. A code whose deadline has passed, or that a second major source now marks expired, leaves the active list the same day it is caught. Expired livestream codes are kept with their dates on the <a href="/livestream-codes/">livestream page</a>.</span></li>
+</ol>
+</section>
+
+<section>
+<h2 class="sec">What &ldquo;verified&rdquo; means — and what it does not</h2>
+<p class="body"><b>&ldquo;Verified&rdquo; means the code exists, the same exact string appears on at least two independent sources, and nothing credible says it has expired.</b> It does not mean &ldquo;verified working in-game&rdquo; — this site does not play the game, and no listing can promise a code will work on your account. Each code works once per account, and a code can fail for reasons that have nothing to do with the list: the wrong server, an account that is too new, or a code that was already used.</p>
+<p class="body">The only sure test is redeeming the code yourself on HoYoverse&rsquo;s official redemption page. If it fails there, the <a href="/how-to-redeem/">error checklist on the how-to page</a> covers the usual reasons.</p>
+<div class="rule"><p><b>Expiry is counted from the drop date.</b> A livestream code&rsquo;s clock starts at the stream, not at the day you found it — which is why stream codes are already most of the way to expiry by the time a list picks them up.</p></div>
+</section>
+
+<section>
+<h2 class="sec">The three states</h2>
+<p class="sec-sub">Every code on this site is in exactly one of these states. The state is shown on the code itself — never hidden in a footnote.</p>
+<div class="states">
+<div class="state"><span class="tag live">Active</span><h3>Listed, with its expiry</h3><p>At least two independent sources list it, no published deadline has passed, and no credible source disagrees. Shown on the hub with its rewards and its expiry state.</p></div>
+<div class="state"><span class="tag flag">Disputed</span><h3>Sources disagree</h3><p>Most sources list it as working and one lists it as expired — or it works only sometimes. Shown with a flag that says exactly what the disagreement is, and re-checked on every rebuild.</p></div>
+<div class="state"><span class="tag gone">Expired</span><h3>Off the active list</h3><p>A published deadline has passed, or a second major source marks it expired. It leaves the active list the same day it is caught. Expired livestream codes are listed with their dates on the livestream page.</p></div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">When sources disagree</h2>
+<p class="sec-sub">A disputed code is never hidden and never presented as certain. Two live examples:</p>
+<div class="example">
+<span class="code">PJ2KEBRAYSRM</span>
+<p>Most sources list it as working; one lists it as expired. It is shown on the hub with a disputed flag, and the flag stays until the disagreement is resolved.</p>
+</div>
+<div class="example">
+<span class="code">GENSHINGIFT</span>
+<p>A long-running code that works intermittently — it works for some accounts and not others. It is shown with an intermittent note, not as a guaranteed code.</p>
+</div>
+<div class="rule"><p><b>The rule:</b> a disputed code is re-checked on every rebuild, and it moves off the active list the moment a second major source marks it expired.</p></div>
+</section>
+
+<section>
+<div class="warn">
+<h3>The scam check</h3>
+<p><b>No website can generate Primogems.</b> A page that promises unlimited Primogems, or asks for your HoYoverse password, your UID, or a verification code, is a scam — close it. The only place to redeem a code is HoYoverse&rsquo;s own redemption page, or in-game. This site never asks for your login, your password, or your UID.</p>
+</div>
+</section>
+
+<section>
+<h2 class="sec">How often the list moves</h2>
+<p class="sec-sub">The list is quiet most days and busy on stream days. The cadence:</p>
+<div class="cadence">
+<div class="row"><span class="when">Livestream day</span><span class="what">New codes go live <b>within hours of the stream</b>, with the exact UTC deadline printed on each one.</span></div>
+<div class="row"><span class="when">Every week</span><span class="what">The whole live list is <b>re-verified, top to bottom</b> — every code, every expiry, every disputed flag.</span></div>
+<div class="row"><span class="when">Every rebuild</span><span class="what">The prune runs: <b>expired codes leave the active list the same day</b> they are caught.</span></div>
+<div class="row"><span class="when">Between streams</span><span class="what">Mostly quiet. A few extra codes appear from <b>creators and events</b> — each one goes through the same five steps.</span></div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Questions, answered</h2>
+{{FAQ_HTML}}
+</section>
+</div>
+</main>
+
+<footer class="site"><div class="wrap">
+<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
+</div></footer>
+</body>
+</html>
+"""
+
+
+def check_faq_html():
+    import html as _html
+    parts = []
+    for q, a in CHECK_FAQ:
+        # Answers render as plain text, exactly as in the JSON-LD — no links
+        # inside answers, so visible text and JSON-LD match word for word.
+        parts.append(
+            f'<div class="faq-item"><h3>{_html.escape(q)}</h3>'
+            f"<p>{_html.escape(a)}</p></div>"
+        )
+    return "".join(parts)
+
+
+def check_faq_json_ld():
+    data = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            }
+            for q, a in CHECK_FAQ
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def render_check():
+    html = CHECK_TEMPLATE
+    html = html.replace("{{FAQ_HTML}}", check_faq_html())
+    html = html.replace("{{FAQ_JSON}}", check_faq_json_ld())
+    return html, {"faq_count": len(CHECK_FAQ)}
 
 
 if __name__ == "__main__":
