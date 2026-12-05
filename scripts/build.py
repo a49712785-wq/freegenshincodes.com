@@ -589,6 +589,8 @@ def write_sitemap(out_dir, as_of):
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         f"  <url><loc>{DOMAIN}/</loc><lastmod>{lastmod}</lastmod>"
         "<changefreq>daily</changefreq><priority>1.0</priority></url>\n"
+        f"  <url><loc>{DOMAIN}/how-to-redeem/</loc><lastmod>{lastmod}</lastmod>"
+        "<changefreq>monthly</changefreq><priority>0.8</priority></url>\n"
         "</urlset>\n"
     )
     with open(os.path.join(out_dir, "sitemap.xml"), "w", encoding="utf-8") as f:
@@ -629,6 +631,343 @@ def main():
     print(f"pruned by clock at this build: {pruned_now or 'none'}")
     print(f"expired in archive: {[c['code'] for c in info['expired']]}")
     print(f"wrote: {out_path}")
+
+    howto_html, howto_info = render_howto()
+    howto_dir = os.path.join(args.out_dir, "how-to-redeem")
+    os.makedirs(howto_dir, exist_ok=True)
+    howto_path = os.path.join(howto_dir, "index.html")
+    with open(howto_path, "w", encoding="utf-8") as f:
+        f.write(howto_html)
+    print(f"wrote: {howto_path}")
+    print(f"how-to-redeem FAQ questions: {howto_info['faq_count']}")
+
+
+# ---------------------------------------------------------------------------
+# /how-to-redeem/ — second page. Step-by-step instruction page with styled
+# step diagrams + error table. A DIFFERENT shape from the hub's card list,
+# same Direction A tokens. No real screenshots: this agent has no live
+# browser, so the diagrams below are CSS illustrations of the official
+# form and the in-game menu path, labelled as diagrams — never presented
+# as screenshots.
+#
+# Steps verified Dec 6, 2026 against the official gift page
+# (genshin.hoyoverse.com/en/gift — the 6 rules) and Prydwen's how-to
+# (website 4 steps, PC 4 steps, Android 4 steps, iOS routed to website).
+# Website steps here are 5 (Game8's structure: open page + log in split
+# out), content identical to Prydwen's verified steps.
+# ---------------------------------------------------------------------------
+HOWTO_FAQ = [
+    (
+        "Where is the official page to redeem a Genshin code?",
+        "HoYoverse's official redemption page: genshin.hoyoverse.com/en/gift. "
+        "Log in, pick your server, paste the code and select Redeem. Only use "
+        "the official page — this site never asks for your login.",
+    ),
+    (
+        "Can I redeem codes in-game on iPhone or iPad?",
+        "No. The in-game Redeem Code box does not appear on iOS, so iPhone "
+        "and iPad players must use the official website.",
+    ),
+    (
+        "Do I need Adventure Rank 10 to redeem a code?",
+        "Most guides say yes, and that is the practical rule to follow. "
+        "HoYoverse's own redemption page does not state an Adventure Rank — "
+        "it only asks for a created character and a linked account. If you "
+        "are below Rank 10 and a code fails, that is the most likely reason. "
+        "Read how we check codes.",
+    ),
+    (
+        "Why is my code not working?",
+        "The usual reasons: it expired, it was already used on this account, "
+        "the wrong server is selected, or there is no character on that "
+        "server. Work through the error table above — and copy the code "
+        "exactly as shown, with no extra spaces.",
+    ),
+    (
+        "How long do I have to claim my rewards?",
+        "Rewards arrive in your in-game mail, and mail is valid for 30 days "
+        "by default. Log in and claim them as soon as you can — once mail "
+        "expires, the rewards are gone.",
+    ),
+    (
+        "Can I use the same code again on another server?",
+        "Treat each code as one use. HoYoverse says each code can only be "
+        "used once, and sources disagree about whether it works again on "
+        "another server — so don't count on it.",
+    ),
+]
+
+HOWTO_TEMPLATE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Redeem Genshin Impact Codes (Website &amp; In-Game)</title>
+<meta name="description" content="Learn how to redeem Genshin Impact codes on HoYoverse's official redemption page or in-game on PC and Android. iPhone and iPad players must use the website. Steps, plus fixes for codes that don't work.">
+<link rel="canonical" href="https://freegenshincodes.com/how-to-redeem/">
+<meta name="theme-color" content="#0D1226">
+<meta property="og:type" content="website">
+<meta property="og:title" content="How to Redeem Genshin Impact Codes (Website &amp; In-Game)">
+<meta property="og:description" content="Redeem Genshin Impact codes on HoYoverse's official page or in-game — step by step, with fixes for codes that don't work.">
+<meta property="og:url" content="https://freegenshincodes.com/how-to-redeem/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<script type="application/ld+json">{{FAQ_JSON}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://freegenshincodes.com/"},{"@type":"ListItem","position":2,"name":"How to Redeem Genshin Impact Codes","item":"https://freegenshincodes.com/how-to-redeem/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Free Genshin Codes","url":"https://freegenshincodes.com/"}</script>
+<style>
+:root{--bg:#0D1226;--panel:#141B3D;--gold:#D8B56D;--ink:#F4F1E6;--peri:#8FA3D9;--aqua:#A8D8EA;--line:rgba(216,181,109,.28);--line-soft:rgba(143,163,217,.22)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.6;font-size:16px}
+a{color:var(--aqua);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:860px;margin:0 auto;padding:0 18px}
+header.site{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:10px;padding:16px 0;flex-wrap:wrap}
+.brand{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:19px;letter-spacing:.06em;color:var(--gold);white-space:nowrap}
+.brand .star{color:var(--aqua)}
+nav.links{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+nav.links a{color:var(--peri)}
+nav.links a:hover{color:var(--gold)}
+.crumb{font-size:13px;color:var(--peri);padding:18px 0 0}
+.crumb a{color:var(--peri)}
+.pagehead{padding:20px 0 8px;border-bottom:1px solid var(--line)}
+.pagehead h1{font-family:Cinzel,Georgia,serif;font-size:clamp(26px,4.4vw,38px);line-height:1.18;color:var(--ink)}
+.pagehead .sub{color:var(--peri);margin-top:10px;max-width:640px}
+.reviewed{font-size:12.5px;color:var(--peri);margin-top:10px}
+.chip-link{display:inline-block;margin-top:16px;font-size:14px;font-weight:600;color:var(--aqua);border:1px solid rgba(168,216,234,.5);border-radius:999px;padding:8px 16px;background:rgba(168,216,234,.08)}
+.chip-link:hover{background:rgba(168,216,234,.16);text-decoration:none}
+section{padding:28px 0 4px}
+h2.sec{font-family:Cinzel,Georgia,serif;font-size:22px;color:var(--gold);margin-bottom:4px}
+.sec-sub{color:var(--peri);font-size:14.5px;margin-bottom:14px}
+.method{border:1px solid var(--line-soft);border-radius:14px;padding:20px;background:var(--panel)}
+.method + .method{margin-top:16px}
+.method h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.method .lede{color:var(--peri);font-size:14.5px;margin:6px 0 4px}
+.steps{counter-reset:step;list-style:none;margin-top:8px}
+.steps li{counter-increment:step;padding:12px 0 12px 46px;position:relative;border-top:1px solid var(--line-soft)}
+.steps li:first-child{border-top:0}
+.steps li::before{content:counter(step);position:absolute;left:0;top:12px;width:28px;height:28px;border-radius:50%;background:rgba(216,181,109,.15);border:1px solid var(--gold);color:var(--gold);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps li b{display:block;font-size:15.5px}
+.steps li span{color:var(--peri);font-size:14px}
+.diagram{margin-top:16px;border:1px dashed rgba(216,181,109,.55);border-radius:12px;padding:16px;background:rgba(13,18,38,.7)}
+.diagram .cap{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--peri);margin-bottom:12px}
+.diagram .field{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line-soft);font-size:14px}
+.diagram .field:first-of-type{border-top:0}
+.diagram .field .lbl{width:150px;flex:none;color:var(--peri);font-size:13px}
+.diagram .field .val{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--ink);background:rgba(143,163,217,.12);border:1px solid var(--line-soft);border-radius:7px;padding:5px 10px;font-size:13px}
+.diagram .field .val.gold{color:var(--gold);border-color:rgba(216,181,109,.6)}
+.diagram .field .btn-mock{font-family:Inter,system-ui,sans-serif;font-size:13px;font-weight:700;color:#0D1226;background:var(--gold);border-radius:8px;padding:7px 16px}
+.path{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:16px}
+.path .node{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px;font-weight:600;color:var(--gold);background:rgba(216,181,109,.1);border:1px solid rgba(216,181,109,.5);border-radius:8px;padding:7px 12px}
+.path .arr{color:var(--peri);font-size:14px}
+.callout{border:1px solid var(--gold);border-radius:14px;padding:18px;background:rgba(216,181,109,.07);margin-top:16px}
+.callout h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.callout p{margin-top:8px;font-size:15px}
+.check{list-style:none;margin-top:10px}
+.check li{padding:9px 0 9px 30px;position:relative;border-top:1px solid var(--line-soft);font-size:15px}
+.check li:first-child{border-top:0}
+.check li::before{content:"\\2713";position:absolute;left:2px;top:9px;color:var(--aqua);font-weight:700}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+@media(max-width:640px){.notes{grid-template-columns:1fr}}
+.note{background:var(--panel);border:1px solid var(--line-soft);border-radius:14px;padding:16px}
+.note h3{font-size:15.5px;color:var(--gold);margin-bottom:6px}
+.note p{font-size:14px;color:var(--peri)}
+table.err{width:100%;border-collapse:collapse;margin-top:14px;font-size:14.5px}
+table.err th,table.err td{text-align:left;vertical-align:top;padding:12px 10px;border-top:1px solid var(--line-soft)}
+table.err th{font-family:Cinzel,Georgia,serif;color:var(--gold);font-size:14px;letter-spacing:.03em}
+table.err td:first-child{font-weight:600;color:var(--ink)}
+table.err td:nth-child(2){color:var(--peri)}
+@media(max-width:640px){table.err,table.err tbody,table.err tr,table.err td{display:block}table.err thead{display:none}table.err td{border-top:0;padding:4px 0}table.err tr{border-top:1px solid var(--line-soft);padding:10px 0}table.err td:nth-child(2)::before{content:"Likely cause: ";font-weight:600;color:var(--ink)}table.err td:nth-child(3)::before{content:"Fix: ";font-weight:600;color:var(--ink)}}
+.ar-note{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--panel);margin-top:20px}
+.ar-note h3{font-family:Cinzel,Georgia,serif;font-size:18px;color:var(--gold)}
+.ar-note p{margin-top:8px;font-size:15px;color:var(--peri)}
+.ar-note p b{color:var(--ink)}
+.faq-item{border-top:1px solid var(--line-soft);padding:16px 0}
+.faq-item h3{font-size:16.5px;margin-bottom:6px}
+.faq-item p{color:var(--peri);font-size:14.5px}
+.btn-official{display:inline-block;margin-top:16px;font-size:14px;font-weight:700;color:#0D1226;background:var(--aqua);border-radius:9px;padding:10px 18px}
+.btn-official:hover{text-decoration:none;filter:brightness(1.06)}
+footer.site{border-top:1px solid var(--line);margin-top:34px;padding:26px 0 40px;color:var(--peri);font-size:13.5px}
+footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><div class="nav">
+<span class="brand"><span class="star">&#10022;</span> FREE GENSHIN CODES</span>
+<nav class="links"><a href="/">Codes</a><a href="/livestream-codes/">Livestream Codes</a><a href="/how-to-redeem/">How to Redeem</a><a href="/free-primogems/">Free Primogems</a><a href="/version-7-3/">Version 7.3</a><a href="/expired-codes/">Expired Codes</a><a href="/how-we-check/">How We Check</a></nav>
+</div></div></header>
+
+<main>
+<div class="wrap">
+<p class="crumb"><a href="/">Home</a> &nbsp;/&nbsp; How to Redeem</p>
+
+<div class="pagehead">
+<h1>How to Redeem Genshin Impact Codes</h1>
+<p class="sub">Two ways to redeem: HoYoverse's official redemption page, or in-game on PC and Android. iPhone and iPad players must use the website. Follow the steps, then check the fixes if a code doesn't work.</p>
+<p class="reviewed">Last reviewed December 6, 2026. Steps verified against HoYoverse's official redemption page.</p>
+<a class="chip-link" href="/">Looking for a code? See all active Genshin Impact codes &rarr;</a>
+</div>
+
+<section>
+<h2 class="sec">Before you start</h2>
+<p class="sec-sub">Three things to have ready — the official page asks for all of them.</p>
+<ul class="check">
+<li>You are logged in to the same HoYoverse account your character is on.</li>
+<li>You have created a character in the game and linked your HoYoverse account.</li>
+<li>You know which server your character is on — America, Europe, Asia, TW, HK or MO.</li>
+</ul>
+</section>
+
+<section>
+<h2 class="sec">Method 1 — Redeem on the website</h2>
+<p class="sec-sub">The default route. It works on every device, and it is the only route on iPhone and iPad.</p>
+<div class="method">
+<h3>On HoYoverse's official redemption page</h3>
+<ol class="steps">
+<li><b>Open the official redemption page</b><span>Go to HoYoverse's redemption page, genshin.hoyoverse.com/en/gift. Only use the official page — never type your login into any other site that promises codes.</span></li>
+<li><b>Log in to your HoYoverse account</b><span>Use the same account your character is on. Without a login, the page cannot redeem anything.</span></li>
+<li><b>Select your server</b><span>Pick the server your character is on — America, Europe, Asia, TW, HK or MO. The character nickname shown should be yours. If it isn't, you picked the wrong server.</span></li>
+<li><b>Paste the code and select Redeem</b><span>Paste the code into the Redemption Code box and select Redeem. Paste it rather than typing it, and check for extra spaces.</span></li>
+<li><b>Claim your rewards in-game</b><span>Open your in-game mail and collect the items. Mail is valid for 30 days by default, so claim them as soon as you can.</span></li>
+</ol>
+<div class="diagram">
+<p class="cap">Diagram — what the official redemption form looks like</p>
+<div class="field"><span class="lbl">Server</span><span class="val">America &#9662;</span></div>
+<div class="field"><span class="lbl">Character Nickname</span><span class="val">Traveler</span></div>
+<div class="field"><span class="lbl">Redemption Code</span><span class="val gold">paste your code here</span></div>
+<div class="field"><span class="lbl"></span><span class="btn-mock">Redeem</span></div>
+</div>
+<a class="btn-official" href="https://genshin.hoyoverse.com/en/gift" target="_blank" rel="noopener">Open the official redemption page &rarr;</a>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Method 2 — Redeem in-game on PC</h2>
+<p class="sec-sub">Four steps, all inside the game.</p>
+<div class="method">
+<h3>On PC</h3>
+<ol class="steps">
+<li><b>Open the Paimon menu</b><span>Press Esc, then choose Settings.</span></li>
+<li><b>Open Account</b><span>Select Account, then Redeem Code.</span></li>
+<li><b>Enter your code</b><span>Paste the code and select Exchange.</span></li>
+<li><b>Claim your rewards</b><span>Open your in-game mail and collect the items.</span></li>
+</ol>
+<div class="diagram">
+<p class="cap">Diagram — the in-game menu path</p>
+<div class="path"><span class="node">Paimon Menu</span><span class="arr">&rarr;</span><span class="node">Settings</span><span class="arr">&rarr;</span><span class="node">Account</span><span class="arr">&rarr;</span><span class="node">Redeem Code</span><span class="arr">&rarr;</span><span class="node">Exchange</span></div>
+</div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Method 3 — Redeem in-game on Android</h2>
+<p class="sec-sub">The same path, by touch.</p>
+<div class="method">
+<h3>On Android</h3>
+<ol class="steps">
+<li><b>Open the Paimon menu</b><span>Tap the Paimon icon at the top-left, then open Settings.</span></li>
+<li><b>Open Account</b><span>Select Account, then Redeem Code.</span></li>
+<li><b>Enter your code</b><span>Paste the code and tap Exchange.</span></li>
+<li><b>Claim your rewards</b><span>Open your in-game mail and collect the items.</span></li>
+</ol>
+<div class="diagram">
+<p class="cap">Diagram — the in-game menu path</p>
+<div class="path"><span class="node">Paimon icon</span><span class="arr">&rarr;</span><span class="node">Settings</span><span class="arr">&rarr;</span><span class="node">Account</span><span class="arr">&rarr;</span><span class="node">Redeem Code</span><span class="arr">&rarr;</span><span class="node">Exchange</span></div>
+</div>
+</div>
+
+<div class="callout">
+<h3>On iPhone or iPad? Use the website.</h3>
+<p>The in-game Redeem Code box does not appear on iOS. iPhone and iPad players must redeem through HoYoverse's official redemption page — Method 1 above. There is no in-game route on iOS.</p>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Good to know</h2>
+<div class="notes">
+<div class="note"><h3>Pick the right server</h3><p>The dropdown lists America, Europe, Asia, TW, HK and MO. The nickname shown after you pick a server should be your character's name — if it isn't, you picked the wrong server.</p></div>
+<div class="note"><h3>Rewards arrive by mail</h3><p>Rewards never go straight to your inventory. They arrive in your in-game mail, and mail is valid for 30 days by default.</p></div>
+<div class="note"><h3>Copy exactly as shown</h3><p>Sources disagree about whether codes are case-sensitive, and HoYoverse's page does not say. Paste the code rather than typing it, and check for extra spaces before and after it.</p></div>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Why is my code not working?</h2>
+<p class="sec-sub">Work through the table. Most failures are one of these six.</p>
+<table class="err">
+<thead><tr><th>What you see</th><th>Likely cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>The page says the code is expired</td><td>The code's validity period has ended.</td><td>Use a code from the active list. Expired codes cannot be revived.</td></tr>
+<tr><td>It says the code was already redeemed</td><td>Each code works once per account.</td><td>It cannot be used again. Move on to another code.</td></tr>
+<tr><td>The nickname shown is not your character</td><td>The wrong server is selected.</td><td>Pick the server your character is on and check the nickname again.</td></tr>
+<tr><td>"No character on this server"</td><td>No character exists on the selected server.</td><td>Create a character on that server first, or switch to the server where your character lives.</td></tr>
+<tr><td>The code fails on a new account</td><td>The account may be below Adventure Rank 10.</td><td>Reach Adventure Rank 10, then try again. See the note below.</td></tr>
+<tr><td>The code looks right but is rejected</td><td>Extra spaces, or a mistyped character.</td><td>Paste the code instead of typing it. Copy it exactly as shown, with no leading or trailing spaces.</td></tr>
+</tbody>
+</table>
+
+<div class="ar-note">
+<h3>About Adventure Rank 10</h3>
+<p><b>Most guides say you must reach Adventure Rank 10 before redeeming.</b> That is the practical rule, and it is the most likely reason a code fails on a new account. But HoYoverse's own redemption page does not state an Adventure Rank — it only asks for a created character and a linked account. We state it this way because that is what the official page actually says. <a href="/how-we-check/">Read how we check codes &rarr;</a></p>
+</div>
+</section>
+
+<section>
+<h2 class="sec">Questions, answered</h2>
+{{FAQ_HTML}}
+</section>
+</div>
+</main>
+
+<footer class="site"><div class="wrap">
+<p>Free Genshin Codes is a fan-run tracker. It is not affiliated with, endorsed by, or connected to HoYoverse or Genshin Impact. Codes belong to HoYoverse.</p>
+<p style="margin-top:8px">Contact: <a href="mailto:checkersrallysmenu@gmail.com">checkersrallysmenu@gmail.com</a></p>
+<div class="flinks"><a href="/about/">About</a><a href="/contact/">Contact</a><a href="/privacy/">Privacy</a><a href="/how-we-check/">How We Check</a></div>
+</div></footer>
+</body>
+</html>
+"""
+
+
+def howto_faq_html():
+    import html as _html
+    parts = []
+    for q, a in HOWTO_FAQ:
+        # Answers render as plain text, exactly as in the JSON-LD — no links
+        # inside answers, so visible text and JSON-LD match word for word.
+        # The /how-we-check/ link for the AR 10 note lives in the note box
+        # above the FAQ, not inside the answer.
+        parts.append(
+            f'<div class="faq-item"><h3>{_html.escape(q)}</h3>'
+            f"<p>{_html.escape(a)}</p></div>"
+        )
+    return "".join(parts)
+
+
+def howto_faq_json_ld():
+    data = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {
+                "@type": "Question",
+                "name": q,
+                "acceptedAnswer": {"@type": "Answer", "text": a},
+            }
+            for q, a in HOWTO_FAQ
+        ],
+    }
+    return json.dumps(data, ensure_ascii=False)
+
+
+def render_howto():
+    html = HOWTO_TEMPLATE
+    html = html.replace("{{FAQ_HTML}}", howto_faq_html())
+    html = html.replace("{{FAQ_JSON}}", howto_faq_json_ld())
+    return html, {"faq_count": len(HOWTO_FAQ)}
 
 
 if __name__ == "__main__":
