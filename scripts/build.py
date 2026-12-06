@@ -48,12 +48,14 @@ DOMAIN = "https://freegenshincodes.com"
 # the static rules text, no pre-filled value), so per outline §6.3 we fall
 # back to the plain link and never claim "auto-redeem".
 REDEEM_URL = "https://genshin.hoyoverse.com/en/gift"
-# CONTACT_EMAIL is the PUBLIC address shown on every page. The mailbox does
-# not exist yet — at go-live, set up Cloudflare Email Routing (free) so
-# contact@freegenshincodes.com forwards to checkersrallysmenu@gmail.com,
-# once the domain is on Cloudflare. Do NOT set it up before the domain is
-# bought and on Cloudflare — there is nothing to route to yet.
+# CONTACT_EMAIL is the PUBLIC address shown on every page. Cloudflare Email
+# Routing is LIVE since Dec 6, 2026 (verified end-to-end by test mail):
+# contact@freegenshincodes.com forwards to checkersrallysmenu@gmail.com.
 CONTACT_EMAIL = "contact@freegenshincodes.com"
+# GA4 — property "Free Genshin Codes" (ID 567561450), Measurement ID
+# G-6FQND3GT3R, stream 16487731574, account postmatescoupons.com (398636649),
+# timezone PKT, USD, Games. The gtag snippet sits in all 8 <head> sections
+# (inserted Dec 6, 2026). If the ID ever changes, replace it in all 8.
 
 TRIO_CODES = ["THEWORLDSHELOVES", "CRYOARCHONAFS", "THEHEADMAID"]
 TRIO_EXPIRY = datetime(2026, 12, 7, 4, 0, 0, tzinfo=timezone.utc)
@@ -263,6 +265,14 @@ def classify(codes, as_of):
 TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
@@ -811,6 +821,14 @@ HOWTO_FAQ = [
 HOWTO_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Redeem Genshin Impact Codes (Website &amp; In-Game)</title>
@@ -1151,6 +1169,14 @@ LIVESTREAM_FAQ = [
 LIVESTREAM_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Genshin Impact Livestream Codes — Version 7.3 &amp; Next Stream</title>
@@ -1546,6 +1572,14 @@ PRIMOGEMS_FAQ = [
 PRIMOGEMS_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How to Get Free Primogems in Genshin Impact (No Spending)</title>
@@ -1860,6 +1894,14 @@ CHECK_FAQ = [
 CHECK_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How We Check Genshin Impact Codes</title>
@@ -2114,10 +2156,10 @@ def render_check(as_of):
 # /about/ = statement page with a do / never-do pair.
 # /contact/ = one contact card, email only, no form.
 # /privacy/ = short numbered policy list, written from what the site
-# actually does: no analytics, no accounts, no cookies of its own, no
-# personal data collected; static HTML on GitHub Pages; fonts from
-# Google Fonts. Verified Dec 6, 2026 — grep of this file finds no
-# gtag/analytics/pixel snippet and no localStorage/cookie use.
+# actually does: Google Analytics counts visits (no personal data), no
+# accounts, no ads; static HTML on GitHub Pages; fonts from Google Fonts.
+# GA4 added Dec 6, 2026 (G-6FQND3GT3R) — the privacy page was rewritten
+# the same day so it stays true. No pixel, no localStorage use.
 # ---------------------------------------------------------------------------
 UTIL_HEAD = """<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -2191,6 +2233,14 @@ def _util_schema(page_name, page_url):
 ABOUT_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 """ + UTIL_HEAD + """<title>About Free Genshin Codes</title>
 <meta name="description" content="Free Genshin Codes is a fan-run list of verified Genshin Impact redeem codes, checked against multiple sources and updated as codes land and expire.">
 <link rel="canonical" href="https://freegenshincodes.com/about/">
@@ -2260,6 +2310,14 @@ ABOUT_TEMPLATE = """<!DOCTYPE html>
 CONTACT_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 """ + UTIL_HEAD + """<title>Contact Free Genshin Codes</title>
 <meta name="description" content="Contact Free Genshin Codes: report a code that stopped working, a new code you spotted, or a correction. Email only — never a password or login.">
 <link rel="canonical" href="https://freegenshincodes.com/contact/">
@@ -2330,16 +2388,24 @@ CONTACT_TEMPLATE = """<!DOCTYPE html>
 PRIVACY_TEMPLATE = """<!DOCTYPE html>
 <html lang="en">
 <head>
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6FQND3GT3R"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6FQND3GT3R');
+</script>
 """ + UTIL_HEAD + """<title>Privacy Policy — Free Genshin Codes</title>
-<meta name="description" content="Privacy policy for Free Genshin Codes: no analytics, no accounts, no cookies of its own, and no personal data collected.">
+<meta name="description" content="Privacy policy for Free Genshin Codes: Google Analytics counts visits — no personal data, no accounts, no ads.">
 <link rel="canonical" href="https://freegenshincodes.com/privacy/">
 <meta name="theme-color" content="#0D1226">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Privacy Policy — Free Genshin Codes">
-<meta property="og:description" content="Short version: this site collects nothing about you.">
+<meta property="og:description" content="Short version: only Google Analytics counts visits — nothing personal.">
 <meta property="og:url" content="https://freegenshincodes.com/privacy/">
 <meta name="twitter:title" content="Privacy Policy — Free Genshin Codes">
-<meta name="twitter:description" content="Short version: this site collects nothing about you.">
+<meta name="twitter:description" content="Short version: only Google Analytics counts visits — nothing personal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -2362,15 +2428,15 @@ PRIVACY_TEMPLATE = """<!DOCTYPE html>
 
 <div class="pagehead">
 <h1>Privacy policy</h1>
-<p class="sub">Short version: this site collects nothing about you.</p>
+<p class="sub">Short version: only Google Analytics counts visits — nothing personal.</p>
 <p class="reviewed">Last updated December 6, 2026.</p>
 <a class="chip-link" href="/">See all active Genshin Impact codes &rarr;</a>
 </div>
 
 <section>
 <ol class="policy">
-<li><b>No analytics, no advertising</b><span>This site runs no analytics and shows no ads. There are no tracking scripts on any page.</span></li>
-<li><b>No accounts, no cookies of its own</b><span>There is nothing to sign into, and the site sets no cookies and stores nothing in your browser.</span></li>
+<li><b>Analytics: Google Analytics only</b><span>This site uses Google Analytics to count visits and see which pages people read. It sets cookies to do that, and collects no names, email addresses, or other personal data. There are no ads and no other tracking scripts.</span></li>
+<li><b>No accounts</b><span>There is nothing to sign into. The site itself sets no cookies and stores nothing in your browser — the only cookies are the ones Google Analytics sets to count visits.</span></li>
 <li><b>No personal data collected</b><span>There are no forms and no sign-ups, so the site collects no names, no email addresses, and no other personal data from its pages.</span></li>
 <li><b>Hosting</b><span>The site is static HTML hosted on GitHub Pages. GitHub may keep server logs of visits under its own privacy policy — that is GitHub&rsquo;s logging, not this site&rsquo;s.</span></li>
 <li><b>Fonts</b><span>The site&rsquo;s fonts load from Google Fonts. Google may see that request under its own privacy policy.</span></li>
