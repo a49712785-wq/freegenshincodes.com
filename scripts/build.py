@@ -75,7 +75,7 @@ LIST_INTRO_LIVE = (
 )
 LIST_INTRO_POST = (
     "{N} Genshin codes are working right now. The three livestream codes "
-    "from December 4 expired this morning — the next batch arrives with the "
+    "from December 4 expired on December 7 — the next batch arrives with the "
     "Version 7.4 stream in January."
 )
 HOWTO_INTRO = (
@@ -520,7 +520,7 @@ def livestream_block(trio_active, trio_entries):
     return (
         '<div class="notice">'
         "<h2>&#10022; Version 7.3 Livestream Codes</h2>"
-        "<p>The three Version 7.3 livestream codes expired this morning — "
+        "<p>The three Version 7.3 livestream codes expired on "
         "December 7, 2026, at 04:00 UTC. The next Special Program is expected "
         "around January 15, 2027, for Version 7.4 — HoYoverse has not "
         "announced it yet. "
