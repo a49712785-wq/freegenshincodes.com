@@ -122,8 +122,9 @@ FAQ = [
     ),
     (
         "What is the newest Genshin Impact code?",
-        "ANASTASYA, first seen on December 4, 2026. It gives 20,000 Mora, 2 "
-        "Hero's Wit and 2 Mystic Enhancement Ore — no Primogems. {{TRIO_LINE}}",
+        "GS73XIABBB, posted by HoYoverse on December 9, 2026. It gives "
+        "30,000 Mora, 3 Hero's Wit and 5 Mystic Enhancement Ore — no "
+        "Primogems. {{TRIO_LINE}}",
     ),
     (
         "When do new Genshin Impact codes come out?",
