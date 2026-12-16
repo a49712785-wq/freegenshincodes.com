@@ -89,8 +89,8 @@ TRUST_COPY = (
     "page goes to HoYoverse's own redemption page."
 )
 VERSION_STRIP = (
-    "Version 7.3 launches December 16, 2026. Two new five-star characters "
-    "arrive with it: Anastasya, the Tsaritsa, and Danica, her head maid — on "
+    "Version 7.3 launched on December 16, 2026 and is live now. Two new "
+    "five-star characters arrived with it: Anastasya, the Tsaritsa, and Danica, her head maid — on "
     "banners from December 16 to January 5. Nicole and Varka return in the "
     "second half, January 6 to 26."
 )
@@ -1314,7 +1314,7 @@ footer.site .flinks{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
 
 <section>
 <h2 class="sec">What else the 7.3 stream announced</h2>
-<p class="sec-sub">Version 7.3 launches December 16, 2026. The headlines from the Special Program:</p>
+<p class="sec-sub">Version 7.3 launched on December 16, 2026 and is live now. The headlines from the Special Program:</p>
 <ul class="recap">
 <li><b>Two new five-star characters:</b> Anastasya, the Tsaritsa (Cryo bow), and Danica, her head maid (Electro claymore) — Phase 1 banners, December 16 to January 5.</li>
 <li><b>Phase 2 reruns:</b> Nicole and Varka return, January 6 to 26.</li>
