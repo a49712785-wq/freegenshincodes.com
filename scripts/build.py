@@ -122,9 +122,9 @@ FAQ = [
     ),
     (
         "What is the newest Genshin Impact code?",
-        "GS73XIABBB, posted by HoYoverse on December 9, 2026. It gives "
-        "30,000 Mora, 3 Hero's Wit and 5 Mystic Enhancement Ore — no "
-        "Primogems. {{TRIO_LINE}}",
+        "TsaritsasCallToArms, a Version 7.3 launch code from December 16, "
+        "2026. It gives 40 Primogems, 20,000 Mora and 3 Hero's Wit. "
+        "{{TRIO_LINE}}",
     ),
     (
         "When do new Genshin Impact codes come out?",

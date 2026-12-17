@@ -333,6 +333,44 @@
    "rewards_text": "100 Primogems",
    "source_tier": "official",
    "status": "expired"
+  },
+  {
+   "added_date": "2026-12-16",
+   "code": "TsaritsasCallToArms",
+   "dispute_note": "",
+   "disputed": false,
+   "expiry_state": "creator-stated",
+   "expiry_utc": "2027-01-15T15:59:00Z",
+   "note": "Version 7.3 launch code, verified Dec 16, 2026 across two sources.",
+   "rewards": {
+    "other": [
+     "3 Hero's Wit"
+    ],
+    "primogems": 40
+   },
+   "rewards_text": "40 Primogems + 20,000 Mora + 3 Hero's Wit",
+   "source_tier": "tracker",
+   "status": "active"
+  },
+  {
+   "added_date": "2026-12-16",
+   "code": "AmongSnezhnaya",
+   "dispute_note": "",
+   "disputed": false,
+   "expiry_state": "not-published",
+   "expiry_utc": null,
+   "note": "Version 7.3 launch code, verified Dec 16, 2026 across two sources.",
+   "rewards": {
+    "other": [
+     "3 Hero's Wit",
+     "Rimecurrant Ice Cream",
+     "Mint Jelly"
+    ],
+    "primogems": 0
+   },
+   "rewards_text": "20,000 Mora + 3 Hero's Wit + Rimecurrant Ice Cream + Mint Jelly",
+   "source_tier": "tracker",
+   "status": "active"
   }
  ],
  "meta": {
